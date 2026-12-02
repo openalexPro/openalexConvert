@@ -1,5 +1,7 @@
 # openalexConvert (development version)
 
+* Agent skill `openalex-convert` in `inst/skills` (STANDARD P11, openalexPro/openalexPro_Ecosystem#7); install it with `openalexEcosystemCore::skill_install(which = "packages")`.
+
 * **Breaking:** argument names follow STANDARD P10 (openalexPro/openalexPro_Ecosystem#8): `corpus_to_csljson(project_folder)`, `corpus_to_zotero(project_folder)` and `zotero_tags(project_folder)` (was `project_dir`).
 
 * Uses the shared helpers of openalexEcosystemCore (openalexPro/openalexPro_Ecosystem#8): `eco_duckdb()` and `eco_oa_id()`. DOI parsing stays with `openalexPro::extract_doi()`, which validates.
