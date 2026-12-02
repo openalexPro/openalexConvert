@@ -1,5 +1,7 @@
 # openalexConvert (development version)
 
+* Uses the shared helpers of openalexEcosystemCore (openalexPro/openalexPro_Ecosystem#8): `eco_duckdb()` and `eco_oa_id()`. DOI parsing stays with `openalexPro::extract_doi()`, which validates.
+
 * Requires R >= 4.5, the ecosystem minimum (openalexPro/openalexPro_Ecosystem#8).
 * Breaking: the Zotero local API key of `csljson_to_zotero()` (and
   `corpus_to_zotero()`) now comes from openalexEcosystemCore: the `api_key`

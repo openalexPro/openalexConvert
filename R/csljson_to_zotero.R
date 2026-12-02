@@ -316,7 +316,8 @@ csljson_to_zotero <- function(
 #'
 #' @noRd
 .csl_openalex_id <- function(id) {
-  sub("^https?://openalex\\.org/", "", id %or_blank% "", ignore.case = TRUE)
+  id <- openalexEcosystemCore::eco_oa_id(id %or_blank% "")
+  if (is.na(id)) "" else id
 }
 
 #' OpenAlex ID ("W123") from a Zotero Extra field, or NA
