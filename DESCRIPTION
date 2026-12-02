@@ -20,6 +20,7 @@ Imports:
     duckdb,
     httr2,
     jsonlite,
+    openalexEcosystemCore,
     openalexPro (>= 0.11.0),
     progressr,
     rmarkdown
@@ -27,8 +28,10 @@ Suggests:
     knitr,
     quarto,
     testthat (>= 3.0.0)
+Remotes:
+    openalexEcosystemCore=openalexPro/openalexPro_Ecosystem/pkg/openalexEcosystemCore
 Additional_repositories: https://openalexpro.r-universe.dev
 Encoding: UTF-8
-RoxygenNote: 7.3.3
 VignetteBuilder: quarto
 Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.1

@@ -116,7 +116,11 @@
 #'   `"http://127.0.0.1:23119"`.
 #' @param api_key Key for Zotero's local API, only needed for
 #'   `existing = "update"` or `"overwrite"`, `tags` or `collection`. Defaults to
-#'   `Sys.getenv("ZOTERO_LOCAL_API_KEY")`; if empty, Zotero is asked for one.
+#'   the key in the keyring entry named by the `api_key` setting
+#'   (default `"API_zotero_local"`; change it with
+#'   `openalexEcosystemCore::eco_set("openalexConvert", api_key = "<entry>")`),
+#'   read with [openalexEcosystemCore::eco_key()]; if `NULL` or empty, Zotero
+#'   is asked for one.
 #' @param timeout Seconds to wait for Zotero to import one file. Default
 #'   `3600`; a 10000-item chunk can take 10 to 30 minutes (see "Speed").
 #'
@@ -159,7 +163,7 @@ csljson_to_zotero <- function(
   tags = NULL,
   collection = NULL,
   url = "http://127.0.0.1:23119",
-  api_key = Sys.getenv("ZOTERO_LOCAL_API_KEY"),
+  api_key = openalexEcosystemCore::eco_key("openalexConvert"),
   timeout = 3600
 ) {
   method <- match.arg(method)
@@ -198,7 +202,7 @@ csljson_to_zotero <- function(
     message(length(index), " OpenAlex ID(s) already in this library")
   }
   if ((existing != "skip" && length(index)) || length(tag_index) || length(collection)) {
-    api$key <- if (nzchar(api_key)) api_key else .zotero_local_key(api)
+    api$key <- if (length(api_key) && nzchar(api_key)) api_key else .zotero_local_key(api)
   }
   coll <- NULL
   if (length(collection)) {
