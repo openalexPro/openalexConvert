@@ -432,7 +432,7 @@ corpus_to_csljson <- function(
 #' Treats NULL/length-0/NA/empty-string as missing.
 #'
 #' @noRd
-`%||%` <- function(a, b) {
+`%or_blank%` <- function(a, b) {
   if (is.null(a) || length(a) == 0 || is.na(a) || !nzchar(as.character(a))) {
     b
   } else {
@@ -636,14 +636,14 @@ corpus_to_csljson <- function(
     ""
   }
 
-  t <- rec$type %||% ""
-  vt <- rec$venue_type %||% ""
+  t <- rec$type %or_blank% ""
+  vt <- rec$venue_type %or_blank% ""
   # nzchar(NA) is TRUE: missing (NA) ISBN/ISSN must not count as present
   has_isbn <- !is.null(rec$isbn) && !is.na(rec$isbn) && nzchar(as.character(rec$isbn))
   has_issn <- (!is.null(rec$issn_l) && !is.na(rec$issn_l) && nzchar(rec$issn_l)) ||
     (!is.null(rec$issns[[1]]) && length(rec$issns[[1]]) > 0)
-  has_container <- nzchar(rec$venue %||% "")
-  has_vol_issue <- nzchar(rec$volume %||% "") || nzchar(rec$number %||% "")
+  has_container <- nzchar(rec$venue %or_blank% "")
+  has_vol_issue <- nzchar(rec$volume %or_blank% "") || nzchar(rec$number %or_blank% "")
   csl_type <- .infer_csl_type(
     t,
     vt,
@@ -721,25 +721,25 @@ corpus_to_csljson <- function(
     if (length(parts_note)) note_val <- paste(parts_note, collapse = "; ")
   }
   # First note line "OpenAlex: W..." -- Zotero imports the note into Extra
-  oa_id <- sub("^https?://openalex\\.org/", "", rec$id %||% "", ignore.case = TRUE)
+  oa_id <- sub("^https?://openalex\\.org/", "", rec$id %or_blank% "", ignore.case = TRUE)
   if (nzchar(oa_id)) {
     note_val <- paste(c(paste0("OpenAlex: ", oa_id), note_val), collapse = "\n")
   }
 
-  it <- list(type = csl_type, id = rec$id %||% "", title = rec$title %||% "")
+  it <- list(type = csl_type, id = rec$id %or_blank% "", title = rec$title %or_blank% "")
   if (length(auths)) {
     it$author <- auths
   }
   if (!is.null(issued_parts) && length(issued_parts) > 0) {
     it$issued <- list("date-parts" = list(issued_parts))
   }
-  if (nzchar(rec$venue %||% "")) {
+  if (nzchar(rec$venue %or_blank% "")) {
     it[["container-title"]] <- rec$venue
   }
-  if (nzchar(rec$volume %||% "")) {
+  if (nzchar(rec$volume %or_blank% "")) {
     it$volume <- rec$volume
   }
-  if (nzchar(rec$number %||% "")) {
+  if (nzchar(rec$number %or_blank% "")) {
     it$issue <- rec$number
   }
   if (nzchar(pages)) {
@@ -747,11 +747,11 @@ corpus_to_csljson <- function(
   }
 
   # DOI and URL
-  if (nzchar(rec$doi %||% "")) {
-    doi_norm <- .normalize_doi(rec$doi %||% "")
+  if (nzchar(rec$doi %or_blank% "")) {
+    doi_norm <- .normalize_doi(rec$doi %or_blank% "")
     if (nzchar(doi_norm)) it$DOI <- doi_norm
   }
-  if (nzchar(rec$url %||% "")) {
+  if (nzchar(rec$url %or_blank% "")) {
     url_val <- as.character(rec$url)
     if (
       !("DOI" %in%
@@ -762,16 +762,16 @@ corpus_to_csljson <- function(
     }
   }
 
-  if (nzchar(rec$abstract %||% "")) {
+  if (nzchar(rec$abstract %or_blank% "")) {
     it$abstract <- rec$abstract
   }
-  if (nzchar(rec$publisher %||% "")) {
+  if (nzchar(rec$publisher %or_blank% "")) {
     it$publisher <- rec$publisher
   }
   if (nzchar(issn_val)) {
     it$ISSN <- issn_val
   }
-  if (nzchar(rec$language %||% "")) {
+  if (nzchar(rec$language %or_blank% "")) {
     it$language <- rec$language
   }
   if (!is.null(keyword_val)) {

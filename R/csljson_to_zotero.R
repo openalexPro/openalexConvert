@@ -289,7 +289,7 @@ csljson_to_zotero <- function(
           )
         }
         res$n_updated <- step$n
-        res$n_tagged <- res$n_tagged + (step$n_tagged %||% 0L)
+        res$n_tagged <- res$n_tagged + (step$n_tagged %or_blank% 0L)
         res$ok <- !nzchar(step$message)
         res$message <- step$message
       }
@@ -312,7 +312,7 @@ csljson_to_zotero <- function(
 #'
 #' @noRd
 .csl_openalex_id <- function(id) {
-  sub("^https?://openalex\\.org/", "", id %||% "", ignore.case = TRUE)
+  sub("^https?://openalex\\.org/", "", id %or_blank% "", ignore.case = TRUE)
 }
 
 #' OpenAlex ID ("W123") from a Zotero Extra field, or NA
@@ -325,7 +325,7 @@ csljson_to_zotero <- function(
 #'
 #' @noRd
 .extra_openalex_id <- function(extra) {
-  extra <- extra %||% ""
+  extra <- extra %or_blank% ""
   m <- regmatches(extra, regexec(
     "(?im)^\\s*(?:openalex(?: work id)?|openalex\\.work_id)\\s*:\\s*(?:https?://(?:www\\.)?openalex\\.org/)?(w\\d+)\\s*$",
     extra,
@@ -543,7 +543,7 @@ csljson_to_zotero <- function(
     }
     body <- jsonlite::fromJSON(httr2::resp_body_string(resp), simplifyVector = FALSE)
     n <- n + length(body$success) + length(body$unchanged)
-    failed <- c(failed, vapply(body$failed, function(x) x$message %||% "", ""))
+    failed <- c(failed, vapply(body$failed, function(x) x$message %or_blank% "", ""))
   }
   list(n = n, message = paste(unique(failed), collapse = "; "))
 }

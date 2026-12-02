@@ -65,7 +65,7 @@ zotero_tags <- function(
         data.frame(
           openalex_id = id,
           tag = t$tag,
-          type = as.integer(t$type %||% 0L),
+          type = as.integer(t$type %or_blank% 0L),
           zotero_library = library_id,
           zotero_key = it$key
         )
