@@ -17,10 +17,10 @@
 #' [csljson_to_zotero()] (see its "Speed" section): a few seconds for a
 #' library of 5000 works.
 #'
-#' @param project_dir Path to the project directory. Used for the default of
+#' @param project_folder Path to the project directory. Used for the default of
 #'   `output`.
 #' @param output Path of the parquet file. Default
-#'   `file.path(project_dir, "zotero_tags.parquet")`.
+#'   `file.path(project_folder, "zotero_tags.parquet")`.
 #' @param url Base URL of the local Zotero server. Default
 #'   `"http://127.0.0.1:23119"`.
 #'
@@ -50,8 +50,8 @@
 #'
 #' @export
 zotero_tags <- function(
-  project_dir,
-  output = file.path(project_dir, "zotero_tags.parquet"),
+  project_folder,
+  output = file.path(project_folder, "zotero_tags.parquet"),
   url = "http://127.0.0.1:23119"
 ) {
   target <- .zotero_selected(url)

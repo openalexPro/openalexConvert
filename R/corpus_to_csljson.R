@@ -14,7 +14,7 @@
 #' followed by OA status and citation count. Records are processed in
 #' DuckDB-backed chunks for low memory usage.
 #'
-#' @param project_dir Optional path to project directory. If provided, used to
+#' @param project_folder Optional path to project directory. If provided, used to
 #'   set default values for `corpus` and `output` parameters. Can be omitted if
 #'   `corpus` and `output` are specified explicitly.
 #' @param corpus Path to parquet dataset, parquet Dataset/Table (e.g., from
@@ -35,9 +35,9 @@
 #'
 #' @export
 corpus_to_csljson <- function(
-  project_dir,
-  corpus = file.path(project_dir, "parquet"),
-  output = file.path(project_dir, "csljson"),
+  project_folder,
+  corpus = file.path(project_folder, "parquet"),
+  output = file.path(project_folder, "csljson"),
   chunk_size = 10000,
   overwrite = FALSE,
   verbose = TRUE

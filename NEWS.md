@@ -1,5 +1,7 @@
 # openalexConvert (development version)
 
+* **Breaking:** argument names follow STANDARD P10 (openalexPro/openalexPro_Ecosystem#8): `corpus_to_csljson(project_folder)`, `corpus_to_zotero(project_folder)` and `zotero_tags(project_folder)` (was `project_dir`).
+
 * Uses the shared helpers of openalexEcosystemCore (openalexPro/openalexPro_Ecosystem#8): `eco_duckdb()` and `eco_oa_id()`. DOI parsing stays with `openalexPro::extract_doi()`, which validates.
 
 * Requires R >= 4.5, the ecosystem minimum (openalexPro/openalexPro_Ecosystem#8).

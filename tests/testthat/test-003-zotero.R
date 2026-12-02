@@ -488,7 +488,7 @@ test_that("collection: works already in it are not written again", {
 test_that("corpus_to_zotero: default collection is <project> > <corpus>", {
   log <- mock_zotero(collections_route())
   suppressMessages(corpus_to_zotero(
-    project_dir = testthat::test_path("..", "fixtures"),
+    project_folder = testthat::test_path("..", "fixtures"),
     corpus = testthat::test_path("..", "fixtures", "corpus"),
     api_key = "KEY"
   ))

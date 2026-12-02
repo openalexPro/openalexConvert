@@ -5,17 +5,17 @@
 \title{Read Zotero tags by OpenAlex ID}
 \usage{
 zotero_tags(
-  project_dir,
-  output = file.path(project_dir, "zotero_tags.parquet"),
+  project_folder,
+  output = file.path(project_folder, "zotero_tags.parquet"),
   url = "http://127.0.0.1:23119"
 )
 }
 \arguments{
-\item{project_dir}{Path to the project directory. Used for the default of
+\item{project_folder}{Path to the project directory. Used for the default of
 \code{output}.}
 
 \item{output}{Path of the parquet file. Default
-\code{file.path(project_dir, "zotero_tags.parquet")}.}
+\code{file.path(project_folder, "zotero_tags.parquet")}.}
 
 \item{url}{Base URL of the local Zotero server. Default
 \code{"http://127.0.0.1:23119"}.}
