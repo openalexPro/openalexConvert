@@ -53,21 +53,40 @@ corpus_to_zotero <- function(
 ) {
   if (missing(collection)) {
     collection <- c(
-      if (!missing(project_folder)) basename(normalizePath(project_folder, mustWork = FALSE)),
-      if (is.character(corpus)) sub("\\.parquet$", "", basename(normalizePath(corpus, mustWork = FALSE)))
+      if (!missing(project_folder)) {
+        basename(normalizePath(project_folder, mustWork = FALSE))
+      },
+      if (is.character(corpus)) {
+        sub(
+          "\\.parquet$",
+          "",
+          basename(normalizePath(corpus, mustWork = FALSE))
+        )
+      }
     )
   }
   if (missing(tags)) {
-    tags <- if (!missing(project_folder)) file.path(project_folder, "zotero_tags.parquet")
+    tags <- if (!missing(project_folder)) {
+      file.path(project_folder, "zotero_tags.parquet")
+    }
     if (!is.null(tags) && !file.exists(tags)) tags <- NULL
   }
   csl_tmp <- tempfile(pattern = "csljson_")
-  on.exit(try(unlink(csl_tmp, recursive = TRUE, force = TRUE), silent = TRUE), add = TRUE)
+  on.exit(
+    try(unlink(csl_tmp, recursive = TRUE, force = TRUE), silent = TRUE),
+    add = TRUE
+  )
   corpus_to_csljson(
     corpus = corpus,
     output = csl_tmp,
     chunk_size = chunk_size,
     verbose = FALSE
   )
-  csljson_to_zotero(csl_tmp, existing = existing, tags = tags, collection = collection, ...)
+  csljson_to_zotero(
+    csl_tmp,
+    existing = existing,
+    tags = tags,
+    collection = collection,
+    ...
+  )
 }

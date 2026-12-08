@@ -72,13 +72,19 @@ zotero_tags <- function(
       })
     })
   })
-  tags <- do.call(rbind, c(
-    list(data.frame(
-      openalex_id = character(), tag = character(), type = integer(),
-      zotero_library = integer(), zotero_key = character()
-    )),
-    unlist(unlist(rows, recursive = FALSE), recursive = FALSE)
-  ))
+  tags <- do.call(
+    rbind,
+    c(
+      list(data.frame(
+        openalex_id = character(),
+        tag = character(),
+        type = integer(),
+        zotero_library = integer(),
+        zotero_key = character()
+      )),
+      unlist(unlist(rows, recursive = FALSE), recursive = FALSE)
+    )
+  )
 
   out <- tags
   if (file.exists(output)) {
@@ -89,8 +95,13 @@ zotero_tags <- function(
   dir.create(dirname(output), recursive = TRUE, showWarnings = FALSE)
   arrow::write_parquet(out, output)
   message(
-    nrow(tags), " tag(s) on ", length(unique(tags$openalex_id)), " work(s) from ",
-    target$libraryName, " written to ", output
+    nrow(tags),
+    " tag(s) on ",
+    length(unique(tags$openalex_id)),
+    " work(s) from ",
+    target$libraryName,
+    " written to ",
+    output
   )
   invisible(tags)
 }

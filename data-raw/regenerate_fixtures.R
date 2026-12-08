@@ -16,13 +16,18 @@ stopifnot(grepl("UTF-8", Sys.getlocale("LC_CTYPE"), fixed = TRUE))
 devtools::load_all(".", quiet = TRUE)
 
 fixtures <- "tests/fixtures"
-corpus   <- file.path(fixtures, "corpus")
+corpus <- file.path(fixtures, "corpus")
 
 message("CSL-JSON ...")
 csl <- file.path(fixtures, "corpus_csl")
 unlink(list.files(csl, pattern = "[.]json$", full.names = TRUE))
-corpus_to_csljson(corpus = corpus, output = csl, chunk_size = 100,
-                  overwrite = TRUE, verbose = FALSE)
+corpus_to_csljson(
+  corpus = corpus,
+  output = csl,
+  chunk_size = 100,
+  overwrite = TRUE,
+  verbose = FALSE
+)
 
 for (fmt in c("bibtex", "biblatex")) {
   message(fmt, " ...")
@@ -34,9 +39,15 @@ for (fmt in c("bibtex", "biblatex")) {
 docs <- file.path(fixtures, "corpus_docs")
 for (fmt in c("markdown", "latex")) {
   message(fmt, " ...")
-  tmp <- tempfile(fmt); dir.create(tmp)
-  p <- csljson_convert_pandoc(csl, tmp, to = fmt, overwrite = TRUE,
-                              verbose = FALSE)
+  tmp <- tempfile(fmt)
+  dir.create(tmp)
+  p <- csljson_convert_pandoc(
+    csl,
+    tmp,
+    to = fmt,
+    overwrite = TRUE,
+    verbose = FALSE
+  )
   file.copy(p, file.path(docs, basename(p)), overwrite = TRUE)
   unlink(tmp, recursive = TRUE)
 }

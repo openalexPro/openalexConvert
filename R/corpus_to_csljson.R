@@ -153,7 +153,6 @@ corpus_to_csljson <- function(
 # Internal helpers (non-exported)
 # -----------------------------------------------------------------------------
 
-
 #' Build a SELECT statement mapping corpus fields to normalized columns
 #'
 #' Chooses expressions conditionally based on available columns. Used to drive
@@ -617,11 +616,16 @@ corpus_to_csljson <- function(
   t <- rec$type %or_blank% ""
   vt <- rec$venue_type %or_blank% ""
   # nzchar(NA) is TRUE: missing (NA) ISBN/ISSN must not count as present
-  has_isbn <- !is.null(rec$isbn) && !is.na(rec$isbn) && nzchar(as.character(rec$isbn))
-  has_issn <- (!is.null(rec$issn_l) && !is.na(rec$issn_l) && nzchar(rec$issn_l)) ||
+  has_isbn <- !is.null(rec$isbn) &&
+    !is.na(rec$isbn) &&
+    nzchar(as.character(rec$isbn))
+  has_issn <- (!is.null(rec$issn_l) &&
+    !is.na(rec$issn_l) &&
+    nzchar(rec$issn_l)) ||
     (!is.null(rec$issns[[1]]) && length(rec$issns[[1]]) > 0)
   has_container <- nzchar(rec$venue %or_blank% "")
-  has_vol_issue <- nzchar(rec$volume %or_blank% "") || nzchar(rec$number %or_blank% "")
+  has_vol_issue <- nzchar(rec$volume %or_blank% "") ||
+    nzchar(rec$number %or_blank% "")
   csl_type <- .infer_csl_type(
     t,
     vt,
@@ -671,7 +675,9 @@ corpus_to_csljson <- function(
   }
 
   # ISSN
-  issn_val <- if (!is.null(rec$issn_l) && !is.na(rec$issn_l) && nzchar(rec$issn_l)) {
+  issn_val <- if (
+    !is.null(rec$issn_l) && !is.na(rec$issn_l) && nzchar(rec$issn_l)
+  ) {
     rec$issn_l
   } else if (!is.null(rec$issns[[1]]) && length(rec$issns[[1]]) > 0) {
     paste(as.character(rec$issns[[1]]), collapse = ",")
@@ -690,7 +696,9 @@ corpus_to_csljson <- function(
     if (!is.null(rec$is_oa) && !is.na(rec$is_oa)) {
       parts_note <- c(parts_note, paste0("OA:", as.character(rec$is_oa)))
     }
-    if (!is.null(rec$oa_status) && !is.na(rec$oa_status) && nzchar(rec$oa_status)) {
+    if (
+      !is.null(rec$oa_status) && !is.na(rec$oa_status) && nzchar(rec$oa_status)
+    ) {
       parts_note <- c(parts_note, paste0("OA_status:", rec$oa_status))
     }
     if (!is.null(rec$cited_by_count) && !is.na(rec$cited_by_count)) {
@@ -699,12 +707,21 @@ corpus_to_csljson <- function(
     if (length(parts_note)) note_val <- paste(parts_note, collapse = "; ")
   }
   # First note line "OpenAlex: W..." -- Zotero imports the note into Extra
-  oa_id <- sub("^https?://openalex\\.org/", "", rec$id %or_blank% "", ignore.case = TRUE)
+  oa_id <- sub(
+    "^https?://openalex\\.org/",
+    "",
+    rec$id %or_blank% "",
+    ignore.case = TRUE
+  )
   if (nzchar(oa_id)) {
     note_val <- paste(c(paste0("OpenAlex: ", oa_id), note_val), collapse = "\n")
   }
 
-  it <- list(type = csl_type, id = rec$id %or_blank% "", title = rec$title %or_blank% "")
+  it <- list(
+    type = csl_type,
+    id = rec$id %or_blank% "",
+    title = rec$title %or_blank% ""
+  )
   if (length(auths)) {
     it$author <- auths
   }
