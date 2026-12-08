@@ -9,7 +9,7 @@
 # that every record in, comes out.
 bib_keys <- function(path) {
   lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
-  sort(sub("^@[^{]+\\{([^,]+),.*$", "\\1", grep("^@", lines, value = TRUE)))
+  sort(sub("^@[^{]+\\{([^,]+),.*$", "\\1", grepv("^@", lines)))
 }
 
 work_ids <- function(path) {

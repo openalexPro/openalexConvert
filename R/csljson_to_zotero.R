@@ -282,7 +282,7 @@ csljson_to_zotero <- function(
         known <- known[!known]
       }
 
-      if (any(!known) && res$ok) {
+      if (!all(known) && res$ok) {
         imp <- .zotero_import(
           url,
           items[!known],
@@ -719,7 +719,7 @@ csljson_to_zotero <- function(
     tags <- as.data.frame(arrow::read_parquet(tags))
   }
   stopifnot(all(c("openalex_id", "tag") %in% names(tags)))
-  type <- as.integer(if (is.null(tags$type)) 0L else tags$type)
+  type <- as.integer(tags$type %||% 0L)
   tags <- data.frame(
     id = toupper(tags$openalex_id),
     tag = tags$tag,
