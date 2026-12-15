@@ -11,7 +11,7 @@ csljson_to_zotero(
   tags = NULL,
   collection = NULL,
   url = "http://127.0.0.1:23119",
-  api_key = Sys.getenv("ZOTERO_LOCAL_API_KEY"),
+  api_key = openalexEcosystemCore::eco_key("openalexConvert"),
   timeout = 3600
 )
 }
@@ -40,7 +40,11 @@ the path of a collection to put the works in, e.g.
 
 \item{api_key}{Key for Zotero's local API, only needed for
 \code{existing = "update"} or \code{"overwrite"}, \code{tags} or \code{collection}. Defaults to
-\code{Sys.getenv("ZOTERO_LOCAL_API_KEY")}; if empty, Zotero is asked for one.}
+the key in the keyring entry named by the \code{api_key} setting
+(default \code{"API_zotero_local"}; change it with
+\code{openalexEcosystemCore::eco_set("openalexConvert", api_key = "<entry>")}),
+read with \code{\link[openalexEcosystemCore:eco_key]{openalexEcosystemCore::eco_key()}}; if \code{NULL} or empty, Zotero
+is asked for one.}
 
 \item{timeout}{Seconds to wait for Zotero to import one file. Default
 \code{3600}; a 10000-item chunk can take 10 to 30 minutes (see "Speed").}

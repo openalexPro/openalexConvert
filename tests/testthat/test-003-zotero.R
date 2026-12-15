@@ -8,22 +8,41 @@ mock_zotero <- function(routes = list(), env = parent.frame()) {
     "POST /connector/getSelectedCollection" = list(
       body = '{"libraryName":"My Library","name":"My Library","id":null,"editable":true}'
     ),
-    "GET /api/users/0/groups" = list(body = "[]", headers = list(`Zotero-Server-ID` = "SID")),
-    "GET /api/users/0/items" = list(body = "[]", headers = list(`Last-Modified-Version` = "7")),
-    "POST /connector/import" = list(status = 201L, body = '[{"key":"A"},{"key":"B"}]')
+    "GET /api/users/0/groups" = list(
+      body = "[]",
+      headers = list(`Zotero-Server-ID` = "SID")
+    ),
+    "GET /api/users/0/items" = list(
+      body = "[]",
+      headers = list(`Last-Modified-Version` = "7")
+    ),
+    "POST /connector/import" = list(
+      status = 201L,
+      body = '[{"key":"A"},{"key":"B"}]'
+    )
   )
   routes <- c(routes, defaults)
   testthat::local_mocked_bindings(
     req_perform = function(req, ...) {
       method <- req$method %||% if (is.null(req$body)) "GET" else "POST"
       path <- sub("^https?://[^/]+", "", sub("\\?.*$", "", req$url))
-      log$requests[[length(log$requests) + 1L]] <- list(method = method, path = path, req = req)
+      log$requests[[length(log$requests) + 1L]] <- list(
+        method = method,
+        path = path,
+        req = req
+      )
       for (r in names(routes)) {
         if (grepl(paste0("^", r, "$"), paste(method, path))) {
           x <- routes[[r]]
-          if (is.function(x)) x <- x(req)
+          if (is.function(x)) {
+            x <- x(req)
+          }
           return(structure(
-            list(status = x$status %||% 200L, body = x$body %||% "", headers = x$headers %||% list()),
+            list(
+              status = x$status %||% 200L,
+              body = x$body %||% "",
+              headers = x$headers %||% list()
+            ),
             class = "fake_resp"
           ))
         }
@@ -50,7 +69,9 @@ csl_files <- function(n = 2L, ids = NULL) {
     '[{"type":"article-journal","title":"a"}]'
   } else {
     jsonlite::toJSON(
-      lapply(ids, function(id) list(type = "article-journal", id = paste0("https://openalex.org/", id))),
+      lapply(ids, function(id) {
+        list(type = "article-journal", id = paste0("https://openalex.org/", id))
+      }),
       auto_unbox = TRUE
     )
   }
@@ -65,18 +86,27 @@ existing_items <- function(...) {
   ids <- c(...)
   jsonlite::toJSON(
     lapply(seq_along(ids), function(i) {
-      list(data = list(
-        key = paste0("OLD", i), version = 5L, itemType = "journalArticle",
-        title = "old title", abstractNote = "old abstract",
-        extra = paste0("OpenAlex: ", ids[[i]]), tags = list(list(tag = "mine"))
-      ))
+      list(
+        data = list(
+          key = paste0("OLD", i),
+          version = 5L,
+          itemType = "journalArticle",
+          title = "old title",
+          abstractNote = "old abstract",
+          extra = paste0("OpenAlex: ", ids[[i]]),
+          tags = list(list(tag = "mine"))
+        )
+      )
     }),
     auto_unbox = TRUE
   )
 }
 
 test_that("method = 'web' is not implemented yet", {
-  expect_error(csljson_to_zotero("x.json", method = "web"), "not implemented yet")
+  expect_error(
+    csljson_to_zotero("x.json", method = "web"),
+    "not implemented yet"
+  )
 })
 
 test_that("errors when no files are supplied", {
@@ -88,13 +118,18 @@ test_that("errors when Zotero is not running", {
     req_perform = function(req, ...) stop("connection refused"),
     .package = "httr2"
   )
-  expect_error(csljson_to_zotero(csl_files()), "Is the Zotero desktop app running")
+  expect_error(
+    csljson_to_zotero(csl_files()),
+    "Is the Zotero desktop app running"
+  )
 })
 
 test_that("errors when the selected Zotero target is read-only", {
-  mock_zotero(list("POST /connector/getSelectedCollection" = list(
-    body = '{"libraryName":"Group","name":"Group","id":null,"editable":false}'
-  )))
+  mock_zotero(list(
+    "POST /connector/getSelectedCollection" = list(
+      body = '{"libraryName":"Group","name":"Group","id":null,"editable":false}'
+    )
+  ))
   expect_error(csljson_to_zotero(csl_files()), "read-only")
 })
 
@@ -130,11 +165,17 @@ test_that("a group selected in Zotero is addressed as /groups/<id>", {
     "POST /connector/getSelectedCollection" = list(
       body = '{"libraryName":"Team","name":"Team","id":null,"editable":true}'
     ),
-    "GET /api/users/0/groups" = list(body = '[{"id":42,"data":{"name":"Team"}}]'),
+    "GET /api/users/0/groups" = list(
+      body = '[{"id":42,"data":{"name":"Team"}}]'
+    ),
     "GET /api/groups/42/items" = list(body = "[]")
   ))
   suppressMessages(csljson_to_zotero(csl_files(1L)))
-  expect_true(any(vapply(log$requests, function(r) r$path == "/api/groups/42/items", NA)))
+  expect_true(any(vapply(
+    log$requests,
+    function(r) r$path == "/api/groups/42/items",
+    NA
+  )))
 })
 
 test_that("skip: known OpenAlex IDs are not imported", {
@@ -162,17 +203,24 @@ test_that("update/overwrite: copy onto the existing item, delete the copy", {
         status = 201L,
         body = '[{"key":"TMP","version":0,"itemType":"journalArticle","title":"new title","extra":"OpenAlex: W1","tags":[],"collections":["C1"]}]'
       ),
-      "POST /api/users/0/items" = list(body = '{"success":{"0":"OLD1"},"unchanged":{},"failed":{}}'),
+      "POST /api/users/0/items" = list(
+        body = '{"success":{"0":"OLD1"},"unchanged":{},"failed":{}}'
+      ),
       "DELETE /api/users/0/items" = list(status = 204L)
     ))
     res <- suppressMessages(csljson_to_zotero(
-      csl_files(1L, ids = "W1"), existing = mode, api_key = "KEY"
+      csl_files(1L, ids = "W1"),
+      existing = mode,
+      api_key = "KEY"
     ))
     expect_true(res$ok)
     expect_equal(res$n_updated, 1L)
     expect_equal(res$n_items, 0L)
 
-    post <- Filter(function(r) r$method == "POST" && r$path == "/api/users/0/items", log$requests)[[1]]
+    post <- Filter(
+      function(r) r$method == "POST" && r$path == "/api/users/0/items",
+      log$requests
+    )[[1]]
     upd <- jsonlite::fromJSON(sent(post), simplifyVector = FALSE)[[1]]
     expect_equal(upd$key, "OLD1")
     expect_equal(upd$version, 5L)
@@ -208,24 +256,56 @@ test_that("all known Extra forms of the OpenAlex ID are read", {
     "openalex: https://OpenAlex.org/w2112574986 ", # case, trailing space
     "Citation Key: x\nopenalex.cit_count: 5\nopenalex.work_id: W2112574986"
   )
-  for (f in forms) expect_equal(.extra_openalex_id(f), "W2112574986", label = f)
+  for (f in forms) {
+    expect_equal(.extra_openalex_id(f), "W2112574986", label = f)
+  }
 
   # not an ID line, or an ID of another entity
-  for (f in c("see OpenAlex: W1 in the text", "OpenAlex: A5023888391", "OpenAlex: W12x")) {
+  for (f in c(
+    "see OpenAlex: W1 in the text",
+    "OpenAlex: A5023888391",
+    "OpenAlex: W12x"
+  )) {
     expect_true(is.na(.extra_openalex_id(f)), label = f)
   }
 })
 
 test_that("skip recognises items whose Extra uses another form", {
   log <- mock_zotero(list(
-    "GET /api/users/0/items" = list(body = jsonlite::toJSON(list(
-      list(data = list(key = "K1", version = 1L, extra = "OpenAlex: https://openalex.org/W1")),
-      list(data = list(key = "K2", version = 1L, extra = "openalex.work_id: W2")),
-      list(data = list(key = "K3", version = 1L, extra = "OpenAlex Work ID: W3"))
-    ), auto_unbox = TRUE)),
+    "GET /api/users/0/items" = list(
+      body = jsonlite::toJSON(
+        list(
+          list(
+            data = list(
+              key = "K1",
+              version = 1L,
+              extra = "OpenAlex: https://openalex.org/W1"
+            )
+          ),
+          list(
+            data = list(
+              key = "K2",
+              version = 1L,
+              extra = "openalex.work_id: W2"
+            )
+          ),
+          list(
+            data = list(
+              key = "K3",
+              version = 1L,
+              extra = "OpenAlex Work ID: W3"
+            )
+          )
+        ),
+        auto_unbox = TRUE
+      )
+    ),
     "POST /connector/import" = list(status = 201L, body = '[{"key":"N"}]')
   ))
-  res <- suppressMessages(csljson_to_zotero(csl_files(1L, ids = c("W1", "W2", "W3", "W4"))))
+  res <- suppressMessages(csljson_to_zotero(csl_files(
+    1L,
+    ids = c("W1", "W2", "W3", "W4")
+  )))
   expect_equal(res$n_skipped, 3L)
   expect_equal(res$n_items, 1L)
 })
@@ -254,13 +334,32 @@ tagged_items <- function(...) {
 }
 
 test_that("zotero_tags writes one row per item and tag", {
-  mock_zotero(list("GET /api/users/0/items" = list(body = tagged_items(
-    list(data = list(key = "K1", extra = "OpenAlex: W1", tags = list(
-      list(tag = "include"), list(tag = "Ecology", type = 1L)
-    ))),
-    list(data = list(key = "K2", extra = "openalex.work_id: W2", tags = list())),
-    list(data = list(key = "K3", extra = "no id", tags = list(list(tag = "lost"))))
-  ))))
+  mock_zotero(list(
+    "GET /api/users/0/items" = list(
+      body = tagged_items(
+        list(
+          data = list(
+            key = "K1",
+            extra = "OpenAlex: W1",
+            tags = list(
+              list(tag = "include"),
+              list(tag = "Ecology", type = 1L)
+            )
+          )
+        ),
+        list(
+          data = list(key = "K2", extra = "openalex.work_id: W2", tags = list())
+        ),
+        list(
+          data = list(
+            key = "K3",
+            extra = "no id",
+            tags = list(list(tag = "lost"))
+          )
+        )
+      )
+    )
+  ))
   out <- tempfile(fileext = ".parquet")
   expect_message(tags <- zotero_tags(output = out), "2 tag\\(s\\) on 1 work")
   expect_equal(tags$openalex_id, c("W1", "W1"))
@@ -274,7 +373,13 @@ test_that("zotero_tags writes one row per item and tag", {
 test_that("zotero_tags replaces this library's rows, keeps other libraries", {
   out <- tempfile(fileext = ".parquet")
   item <- function(tag) {
-    tagged_items(list(data = list(key = "K", extra = "OpenAlex: W1", tags = list(list(tag = tag)))))
+    tagged_items(list(
+      data = list(
+        key = "K",
+        extra = "OpenAlex: W1",
+        tags = list(list(tag = tag))
+      )
+    ))
   }
   mock_zotero(list("GET /api/users/0/items" = list(body = item("old"))))
   suppressMessages(zotero_tags(output = out))
@@ -282,7 +387,9 @@ test_that("zotero_tags replaces this library's rows, keeps other libraries", {
     "POST /connector/getSelectedCollection" = list(
       body = '{"libraryName":"Team","name":"Team","id":null,"editable":false}'
     ),
-    "GET /api/users/0/groups" = list(body = '[{"id":42,"data":{"name":"Team"}}]'),
+    "GET /api/users/0/groups" = list(
+      body = '[{"id":42,"data":{"name":"Team"}}]'
+    ),
     "GET /api/groups/42/items" = list(body = item("group"))
   ))
   suppressMessages(zotero_tags(output = out))
@@ -299,7 +406,10 @@ test_that("zotero_tags writes an empty table when nothing is tagged", {
   out <- tempfile(fileext = ".parquet")
   tags <- suppressMessages(zotero_tags(output = out))
   expect_equal(nrow(arrow::read_parquet(out)), 0L)
-  expect_named(tags, c("openalex_id", "tag", "type", "zotero_library", "zotero_key"))
+  expect_named(
+    tags,
+    c("openalex_id", "tag", "type", "zotero_library", "zotero_key")
+  )
 })
 
 test_that("corpus_to_zotero sends the corpus in chunks and cleans up", {
@@ -322,10 +432,16 @@ test_that("corpus_to_zotero sends the corpus in chunks and cleans up", {
 
 # POST /items requests sent, as parsed objects
 posted <- function(log) {
-  unlist(lapply(
-    Filter(function(r) r$method == "POST" && grepl("/items$", r$path), log$requests),
-    function(r) jsonlite::fromJSON(sent(r), simplifyVector = FALSE)
-  ), recursive = FALSE)
+  unlist(
+    lapply(
+      Filter(
+        function(r) r$method == "POST" && grepl("/items$", r$path),
+        log$requests
+      ),
+      function(r) jsonlite::fromJSON(sent(r), simplifyVector = FALSE)
+    ),
+    recursive = FALSE
+  )
 }
 
 test_that("tags: one per work, manual wins over automatic", {
@@ -342,37 +458,54 @@ test_that("tags: one per work, manual wins over automatic", {
 test_that("tags: new items get the tags of their OpenAlex ID", {
   log <- mock_zotero(list(
     "GET /api/users/0/items" = function(req) {
-      list(body = if (grepl("itemKey=N1", req$url)) {
-        '[{"data":{"key":"N1","version":3}}]'
-      } else {
-        "[]"
-      })
+      list(
+        body = if (grepl("itemKey=N1", req$url)) {
+          '[{"data":{"key":"N1","version":3}}]'
+        } else {
+          "[]"
+        }
+      )
     },
     "POST /connector/import" = list(
       status = 201L,
       body = '[{"key":"N1","extra":"OpenAlex: W1"},{"key":"N2","extra":"OpenAlex: W2"}]'
     ),
-    "POST /api/users/0/items" = list(body = '{"success":{"0":"N1"},"unchanged":{},"failed":{}}')
+    "POST /api/users/0/items" = list(
+      body = '{"success":{"0":"N1"},"unchanged":{},"failed":{}}'
+    )
   ))
   tags <- data.frame(openalex_id = "W1", tag = c("a", "b"), type = c(0L, 1L))
   res <- suppressMessages(csljson_to_zotero(
-    csl_files(1L, ids = c("W1", "W2")), tags = tags, api_key = "KEY"
+    csl_files(1L, ids = c("W1", "W2")),
+    tags = tags,
+    api_key = "KEY"
   ))
   expect_true(res$ok)
   expect_equal(res$n_items, 2L)
   expect_equal(res$n_tagged, 1L)
   p <- posted(log)
   expect_length(p, 1L)
-  expect_equal(p[[1]], list(key = "N1", version = 3L, tags = list(
-    list(tag = "a"), list(tag = "b", type = 1L)
-  )))
+  expect_equal(
+    p[[1]],
+    list(
+      key = "N1",
+      version = 3L,
+      tags = list(
+        list(tag = "a"),
+        list(tag = "b", type = 1L)
+      )
+    )
+  )
 })
 
 test_that("tags: skip leaves existing items alone", {
-  log <- mock_zotero(list("GET /api/users/0/items" = list(body = existing_items("W1"))))
+  log <- mock_zotero(list(
+    "GET /api/users/0/items" = list(body = existing_items("W1"))
+  ))
   res <- suppressMessages(csljson_to_zotero(
     csl_files(1L, ids = "W1"),
-    tags = data.frame(openalex_id = "W1", tag = "new"), api_key = "KEY"
+    tags = data.frame(openalex_id = "W1", tag = "new"),
+    api_key = "KEY"
   ))
   expect_equal(res$n_skipped, 1L)
   expect_equal(res$n_tagged, 0L)
@@ -384,13 +517,19 @@ test_that("tags: update adds missing tags, overwrite replaces them", {
     log <- mock_zotero(list(
       "GET /api/users/0/items" = list(body = existing_items("W1")),
       "POST /connector/import" = list(
-        status = 201L, body = '[{"key":"TMP","title":"t","extra":"OpenAlex: W1"}]'
+        status = 201L,
+        body = '[{"key":"TMP","title":"t","extra":"OpenAlex: W1"}]'
       ),
-      "POST /api/users/0/items" = list(body = '{"success":{"0":"OLD1"},"unchanged":{},"failed":{}}'),
+      "POST /api/users/0/items" = list(
+        body = '{"success":{"0":"OLD1"},"unchanged":{},"failed":{}}'
+      ),
       "DELETE /api/users/0/items" = list(status = 204L)
     ))
     res <- suppressMessages(csljson_to_zotero(
-      csl_files(1L, ids = "W1"), existing = mode, tags = tags, api_key = "KEY"
+      csl_files(1L, ids = "W1"),
+      existing = mode,
+      tags = tags,
+      api_key = "KEY"
     ))
     list(res = res, upd = posted(log)[[1]])
   }
@@ -418,15 +557,25 @@ collections_route <- function(existing = "[]") {
   list(
     "GET /api/users/0/collections" = list(body = existing),
     "POST /api/users/0/collections" = function(req) {
-      name <- jsonlite::fromJSON(req$body$data, simplifyVector = FALSE)[[1]]$name
-      list(body = sprintf('{"success":{"0":"C_%s"},"unchanged":{},"failed":{}}', name))
+      name <- jsonlite::fromJSON(req$body$data, simplifyVector = FALSE)[[
+        1
+      ]]$name
+      list(
+        body = sprintf(
+          '{"success":{"0":"C_%s"},"unchanged":{},"failed":{}}',
+          name
+        )
+      )
     }
   )
 }
 
 collections_posted <- function(log) {
   lapply(
-    Filter(function(r) r$method == "POST" && r$path == "/api/users/0/collections", log$requests),
+    Filter(
+      function(r) r$method == "POST" && r$path == "/api/users/0/collections",
+      log$requests
+    ),
     function(r) jsonlite::fromJSON(sent(r), simplifyVector = FALSE)[[1]]
   )
 }
@@ -437,35 +586,55 @@ test_that("collection: nested path is created, existing levels reused", {
       {"data":{"key":"OLD","name":"corpus","parentCollection":false}},
       {"data":{"key":"GONE","name":"corpus","parentCollection":"P","deleted":true}}]'
   ))
-  api <- list(url = "http://127.0.0.1:23119", prefix = "/api/users/0", server_id = "SID", key = "KEY")
+  api <- list(
+    url = "http://127.0.0.1:23119",
+    prefix = "/api/users/0",
+    server_id = "SID",
+    key = "KEY"
+  )
   expect_equal(.zotero_collection(api, c("proj", "corpus")), "C_corpus")
-  expect_equal(collections_posted(log), list(list(name = "corpus", parentCollection = "P")))
+  expect_equal(
+    collections_posted(log),
+    list(list(name = "corpus", parentCollection = "P"))
+  )
   expect_equal(.zotero_collection(api, "proj"), "P")
 })
 
 test_that("collection: new, skipped and updated works all join it", {
   for (mode in c("skip", "update")) {
-    log <- mock_zotero(c(collections_route(), list(
-      "GET /api/users/0/items" = function(req) {
-        list(body = if (grepl("itemKey=N1", req$url)) {
-          '[{"data":{"key":"N1","version":3,"collections":["SEL"]}}]'
-        } else {
-          existing_items("W1")
-        })
-      },
-      "POST /connector/import" = function(req) {
-        list(status = 201L, body = if (grepl("W2", req$body$data)) {
-          '[{"key":"N1","extra":"OpenAlex: W2"}]'
-        } else {
-          '[{"key":"TMP","title":"t","extra":"OpenAlex: W1"}]'
-        })
-      },
-      "POST /api/users/0/items" = list(body = '{"success":{"0":"X"},"unchanged":{},"failed":{}}'),
-      "DELETE /api/users/0/items" = list(status = 204L)
-    )))
+    log <- mock_zotero(c(
+      collections_route(),
+      list(
+        "GET /api/users/0/items" = function(req) {
+          list(
+            body = if (grepl("itemKey=N1", req$url)) {
+              '[{"data":{"key":"N1","version":3,"collections":["SEL"]}}]'
+            } else {
+              existing_items("W1")
+            }
+          )
+        },
+        "POST /connector/import" = function(req) {
+          list(
+            status = 201L,
+            body = if (grepl("W2", req$body$data)) {
+              '[{"key":"N1","extra":"OpenAlex: W2"}]'
+            } else {
+              '[{"key":"TMP","title":"t","extra":"OpenAlex: W1"}]'
+            }
+          )
+        },
+        "POST /api/users/0/items" = list(
+          body = '{"success":{"0":"X"},"unchanged":{},"failed":{}}'
+        ),
+        "DELETE /api/users/0/items" = list(status = 204L)
+      )
+    ))
     res <- suppressMessages(csljson_to_zotero(
-      csl_files(1L, ids = c("W1", "W2")), existing = mode,
-      collection = c("proj", "corpus"), api_key = "KEY"
+      csl_files(1L, ids = c("W1", "W2")),
+      existing = mode,
+      collection = c("proj", "corpus"),
+      api_key = "KEY"
     ))
     expect_true(res$ok, label = mode)
     expect_length(collections_posted(log), 2L)
@@ -473,14 +642,26 @@ test_that("collection: new, skipped and updated works all join it", {
     old <- Filter(function(o) o$key == "OLD1", p)[[1]]
     expect_equal(old$collections, list("C_corpus"), label = mode)
     new <- Filter(function(o) o$key == "N1", p)[[1]]
-    expect_equal(new, list(key = "N1", version = 3L, collections = list("SEL", "C_corpus")))
+    expect_equal(
+      new,
+      list(key = "N1", version = 3L, collections = list("SEL", "C_corpus"))
+    )
   }
 })
 
 test_that("collection: works already in it are not written again", {
-  api <- list(url = "u", prefix = "/api/users/0", server_id = "SID", key = "KEY")
+  api <- list(
+    url = "u",
+    prefix = "/api/users/0",
+    server_id = "SID",
+    key = "KEY"
+  )
   log <- mock_zotero()
-  res <- .zotero_add_to_collection(api, list(list(key = "K", version = 1L, collections = list("C"))), "C")
+  res <- .zotero_add_to_collection(
+    api,
+    list(list(key = "K", version = 1L, collections = list("C"))),
+    "C"
+  )
   expect_equal(res$n, 0L)
   expect_length(log$requests, 0L)
 })
@@ -488,24 +669,31 @@ test_that("collection: works already in it are not written again", {
 test_that("corpus_to_zotero: default collection is <project> > <corpus>", {
   log <- mock_zotero(collections_route())
   suppressMessages(corpus_to_zotero(
-    project_dir = testthat::test_path("..", "fixtures"),
+    project_folder = testthat::test_path("..", "fixtures"),
     corpus = testthat::test_path("..", "fixtures", "corpus"),
     api_key = "KEY"
   ))
-  expect_equal(collections_posted(log), list(
-    list(name = "fixtures", parentCollection = FALSE),
-    list(name = "corpus", parentCollection = "C_fixtures")
-  ))
+  expect_equal(
+    collections_posted(log),
+    list(
+      list(name = "fixtures", parentCollection = FALSE),
+      list(name = "corpus", parentCollection = "C_fixtures")
+    )
+  )
 })
 
 test_that("import errors: unreachable connector and unexpected status", {
-  mock_zotero(list("POST /connector/import" = function(req) stop("connection reset")))
+  mock_zotero(list("POST /connector/import" = function(req) {
+    stop("connection reset")
+  }))
   res <- suppressMessages(csljson_to_zotero(csl_files(1L)))
   expect_false(res$ok)
   expect_true(is.na(res$status_code))
   expect_match(res$message, "connection reset")
 
-  mock_zotero(list("POST /connector/import" = list(status = 500L, body = "Internal error")))
+  mock_zotero(list(
+    "POST /connector/import" = list(status = 500L, body = "Internal error")
+  ))
   res <- suppressMessages(csljson_to_zotero(csl_files(1L)))
   expect_false(res$ok)
   expect_equal(res$status_code, 500L)
@@ -518,7 +706,9 @@ test_that("update: a failed import of the known works is reported", {
     "POST /connector/import" = list(status = 500L, body = "busy")
   ))
   res <- suppressMessages(csljson_to_zotero(
-    csl_files(1L, ids = "W1"), existing = "update", api_key = "KEY"
+    csl_files(1L, ids = "W1"),
+    existing = "update",
+    api_key = "KEY"
   ))
   expect_false(res$ok)
   expect_equal(res$n_updated, 0L)
@@ -529,13 +719,18 @@ test_that("update: copies that cannot be deleted are reported", {
   mock_zotero(list(
     "GET /api/users/0/items" = list(body = existing_items("W1")),
     "POST /connector/import" = list(
-      status = 201L, body = '[{"key":"TMP","title":"t","extra":"OpenAlex: W1"}]'
+      status = 201L,
+      body = '[{"key":"TMP","title":"t","extra":"OpenAlex: W1"}]'
     ),
-    "POST /api/users/0/items" = list(body = '{"success":{"0":"OLD1"},"unchanged":{},"failed":{}}'),
+    "POST /api/users/0/items" = list(
+      body = '{"success":{"0":"OLD1"},"unchanged":{},"failed":{}}'
+    ),
     "DELETE /api/users/0/items" = list(status = 412L)
   ))
   res <- suppressMessages(csljson_to_zotero(
-    csl_files(1L, ids = "W1"), existing = "update", api_key = "KEY"
+    csl_files(1L, ids = "W1"),
+    existing = "update",
+    api_key = "KEY"
   ))
   expect_false(res$ok)
   expect_equal(res$n_updated, 1L) # the update itself went through
@@ -544,9 +739,14 @@ test_that("update: copies that cannot be deleted are reported", {
 
 test_that("overwrite empties text fields and creators the new item lacks", {
   old <- list(
-    key = "OLD", version = 4L, title = "old", abstractNote = "old abstract",
-    creators = list(list(lastName = "Doe")), tags = list(list(tag = "keep")),
-    collections = list("C"), numPages = 3L
+    key = "OLD",
+    version = 4L,
+    title = "old",
+    abstractNote = "old abstract",
+    creators = list(list(lastName = "Doe")),
+    tags = list(list(tag = "keep")),
+    collections = list("C"),
+    numPages = 3L
   )
   new <- list(key = "TMP", version = 0L, title = "new", url = "", tags = list())
   upd <- .zotero_update_object(new, old, blank = TRUE)
@@ -565,8 +765,15 @@ test_that("overwrite empties text fields and creators the new item lacks", {
 })
 
 test_that(".zotero_post_items fails on a rejected write", {
-  api <- list(url = "http://127.0.0.1:23119", prefix = "/api/users/0", server_id = "SID", key = "KEY")
-  mock_zotero(list("POST /api/users/0/items" = list(status = 403L, body = "Forbidden")))
+  api <- list(
+    url = "http://127.0.0.1:23119",
+    prefix = "/api/users/0",
+    server_id = "SID",
+    key = "KEY"
+  )
+  mock_zotero(list(
+    "POST /api/users/0/items" = list(status = 403L, body = "Forbidden")
+  ))
   expect_error(
     .zotero_post_items(api, list(list(key = "K", version = 1L))),
     "Writing to Zotero failed: Forbidden"
@@ -580,39 +787,70 @@ test_that("tags can be read from a parquet file", {
 })
 
 test_that("new items without tags or collection need no second write", {
-  api <- list(url = "u", prefix = "/api/users/0", server_id = "SID", key = "KEY")
+  api <- list(
+    url = "u",
+    prefix = "/api/users/0",
+    server_id = "SID",
+    key = "KEY"
+  )
   log <- mock_zotero()
-  res <- .zotero_finish_new(api, list(list(key = "N1", extra = "OpenAlex: W2")), list(W1 = list(list(tag = "a"))))
+  res <- .zotero_finish_new(
+    api,
+    list(list(key = "N1", extra = "OpenAlex: W2")),
+    list(W1 = list(list(tag = "a")))
+  )
   expect_equal(res, list(n = 0L, n_tagged = 0L, message = ""))
   expect_length(log$requests, 0L)
 })
 
 test_that("collection: a refused creation is an error", {
-  api <- list(url = "http://127.0.0.1:23119", prefix = "/api/users/0", server_id = "SID", key = "KEY")
+  api <- list(
+    url = "http://127.0.0.1:23119",
+    prefix = "/api/users/0",
+    server_id = "SID",
+    key = "KEY"
+  )
   mock_zotero(list(
     "GET /api/users/0/collections" = list(body = "[]"),
     "POST /api/users/0/collections" = list(
       body = '{"success":{},"unchanged":{},"failed":{"0":{"message":"bad name"}}}'
     )
   ))
-  expect_error(.zotero_collection(api, "proj"), "Could not create Zotero collection 'proj'")
+  expect_error(
+    .zotero_collection(api, "proj"),
+    "Could not create Zotero collection 'proj'"
+  )
 })
 
 test_that("collection: a non-JSON error response gives the Zotero message", {
-  api <- list(url = "http://127.0.0.1:23119", prefix = "/api/users/0", server_id = "SID", key = "KEY")
+  api <- list(
+    url = "http://127.0.0.1:23119",
+    prefix = "/api/users/0",
+    server_id = "SID",
+    key = "KEY"
+  )
   mock_zotero(list(
     "GET /api/users/0/collections" = list(body = "[]"),
     "POST /api/users/0/collections" = list(status = 403L, body = "Forbidden")
   ))
-  expect_error(.zotero_collection(api, "proj"), "Could not create Zotero collection 'proj': Forbidden")
+  expect_error(
+    .zotero_collection(api, "proj"),
+    "Could not create Zotero collection 'proj': Forbidden"
+  )
 })
 
 test_that("local API key: asked once, then cached for the session", {
   on.exit(.zotero_env$key <- NULL, add = TRUE)
   .zotero_env$key <- NULL
-  api <- list(url = "http://127.0.0.1:23119", prefix = "/api/users/0", server_id = "SID")
+  api <- list(
+    url = "http://127.0.0.1:23119",
+    prefix = "/api/users/0",
+    server_id = "SID"
+  )
   log <- mock_zotero(list(
-    "POST /api/local/authorize" = list(body = '{"key":"NEWKEY","remember":true}')
+    "POST /api/local/authorize" = list(
+      body = '{"key":"NEWKEY","remember":true}'
+    )
   ))
   expect_message(key <- .zotero_local_key(api), "Always Allow")
   expect_equal(key, "NEWKEY")
@@ -627,17 +865,34 @@ test_that("local API key: asked once, then cached for the session", {
 test_that("local API key: refused or one-off access is an error", {
   on.exit(.zotero_env$key <- NULL, add = TRUE)
   .zotero_env$key <- NULL
-  api <- list(url = "http://127.0.0.1:23119", prefix = "/api/users/0", server_id = "SID")
-  mock_zotero(list("POST /api/local/authorize" = list(status = 403L, body = "{}")))
-  expect_error(suppressMessages(.zotero_local_key(api)), "did not grant write access")
+  api <- list(
+    url = "http://127.0.0.1:23119",
+    prefix = "/api/users/0",
+    server_id = "SID"
+  )
+  mock_zotero(list(
+    "POST /api/local/authorize" = list(status = 403L, body = "{}")
+  ))
+  expect_error(
+    suppressMessages(.zotero_local_key(api)),
+    "did not grant write access"
+  )
   # a plain-text (non-JSON) error body gives the same message
-  mock_zotero(list("POST /api/local/authorize" = list(status = 403L, body = "Forbidden")))
-  expect_error(suppressMessages(.zotero_local_key(api)), "did not grant write access")
+  mock_zotero(list(
+    "POST /api/local/authorize" = list(status = 403L, body = "Forbidden")
+  ))
+  expect_error(
+    suppressMessages(.zotero_local_key(api)),
+    "did not grant write access"
+  )
 
   mock_zotero(list(
     "POST /api/local/authorize" = list(body = '{"key":"ONCE","remember":false}')
   ))
-  expect_error(suppressMessages(.zotero_local_key(api)), "choose 'Always Allow'")
+  expect_error(
+    suppressMessages(.zotero_local_key(api)),
+    "choose 'Always Allow'"
+  )
   expect_null(.zotero_env$key)
 })
 
@@ -645,18 +900,28 @@ test_that("update without api_key asks Zotero for one", {
   on.exit(.zotero_env$key <- NULL, add = TRUE)
   .zotero_env$key <- NULL
   log <- mock_zotero(list(
-    "POST /api/local/authorize" = list(body = '{"key":"ASKED","remember":true}'),
+    "POST /api/local/authorize" = list(
+      body = '{"key":"ASKED","remember":true}'
+    ),
     "GET /api/users/0/items" = list(body = existing_items("W1")),
     "POST /connector/import" = list(
-      status = 201L, body = '[{"key":"TMP","title":"t","extra":"OpenAlex: W1"}]'
+      status = 201L,
+      body = '[{"key":"TMP","title":"t","extra":"OpenAlex: W1"}]'
     ),
-    "POST /api/users/0/items" = list(body = '{"success":{"0":"OLD1"},"unchanged":{},"failed":{}}'),
+    "POST /api/users/0/items" = list(
+      body = '{"success":{"0":"OLD1"},"unchanged":{},"failed":{}}'
+    ),
     "DELETE /api/users/0/items" = list(status = 204L)
   ))
   res <- suppressMessages(csljson_to_zotero(
-    csl_files(1L, ids = "W1"), existing = "update", api_key = ""
+    csl_files(1L, ids = "W1"),
+    existing = "update",
+    api_key = ""
   ))
   expect_true(res$ok)
-  post <- Filter(function(r) r$method == "POST" && r$path == "/api/users/0/items", log$requests)[[1]]
+  post <- Filter(
+    function(r) r$method == "POST" && r$path == "/api/users/0/items",
+    log$requests
+  )[[1]]
   expect_equal(post$req$headers$`Zotero-API-Key`, "ASKED")
 })

@@ -5,16 +5,16 @@
 \title{Convert a corpus to CSL JSON (chunked)}
 \usage{
 corpus_to_csljson(
-  project_dir,
-  corpus = file.path(project_dir, "parquet"),
-  output = file.path(project_dir, "csljson"),
+  project_folder,
+  corpus = file.path(project_folder, "parquet"),
+  output = file.path(project_folder, "csljson"),
   chunk_size = 10000,
   overwrite = FALSE,
   verbose = TRUE
 )
 }
 \arguments{
-\item{project_dir}{Optional path to project directory. If provided, used to
+\item{project_folder}{Optional path to project directory. If provided, used to
 set default values for \code{corpus} and \code{output} parameters. Can be omitted if
 \code{corpus} and \code{output} are specified explicitly.}
 

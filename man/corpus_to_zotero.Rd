@@ -5,8 +5,8 @@
 \title{One-shot export of a corpus to Zotero}
 \usage{
 corpus_to_zotero(
-  project_dir,
-  corpus = file.path(project_dir, "parquet"),
+  project_folder,
+  corpus = file.path(project_folder, "parquet"),
   existing = c("skip", "update", "overwrite"),
   tags,
   collection,
@@ -15,22 +15,22 @@ corpus_to_zotero(
 )
 }
 \arguments{
-\item{project_dir}{Optional path to the project directory, used for the
+\item{project_folder}{Optional path to the project directory, used for the
 default of \code{corpus}.}
 
 \item{corpus}{Path to parquet dataset, Arrow Dataset/Table or
-data.frame/tibble of works. Default \code{file.path(project_dir, "parquet")}.}
+data.frame/tibble of works. Default \code{file.path(project_folder, "parquet")}.}
 
 \item{existing}{\code{"skip"} (default), \code{"update"} or \code{"overwrite"}: what to do
 with works already in the Zotero library. See \code{\link[=csljson_to_zotero]{csljson_to_zotero()}}.}
 
 \item{tags}{Tags to write, by OpenAlex ID (see "Tags" in
 \code{\link[=csljson_to_zotero]{csljson_to_zotero()}}): a data.frame, a parquet path, or \code{NULL} for none.
-Default: \verb{<project_dir>/zotero_tags.parquet} (written by \code{\link[=zotero_tags]{zotero_tags()}})
+Default: \verb{<project_folder>/zotero_tags.parquet} (written by \code{\link[=zotero_tags]{zotero_tags()}})
 if it exists, else \code{NULL}.}
 
 \item{collection}{Path of the Zotero collection to export into. Default:
-\verb{c(<name of project_dir>, <name of corpus>)}, leaving out what has no
+\verb{c(<name of project_folder>, <name of corpus>)}, leaving out what has no
 name (a corpus given as a data.frame); \code{.parquet} is dropped from the
 corpus name. \code{NULL} puts the works only into what is selected in Zotero.}
 

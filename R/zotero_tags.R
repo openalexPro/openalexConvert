@@ -17,10 +17,10 @@
 #' [csljson_to_zotero()] (see its "Speed" section): a few seconds for a
 #' library of 5000 works.
 #'
-#' @param project_dir Path to the project directory. Used for the default of
+#' @param project_folder Path to the project directory. Used for the default of
 #'   `output`.
 #' @param output Path of the parquet file. Default
-#'   `file.path(project_dir, "zotero_tags.parquet")`.
+#'   `file.path(project_folder, "zotero_tags.parquet")`.
 #' @param url Base URL of the local Zotero server. Default
 #'   `"http://127.0.0.1:23119"`.
 #'
@@ -50,8 +50,8 @@
 #'
 #' @export
 zotero_tags <- function(
-  project_dir,
-  output = file.path(project_dir, "zotero_tags.parquet"),
+  project_folder,
+  output = file.path(project_folder, "zotero_tags.parquet"),
   url = "http://127.0.0.1:23119"
 ) {
   target <- .zotero_selected(url)
@@ -65,20 +65,26 @@ zotero_tags <- function(
         data.frame(
           openalex_id = id,
           tag = t$tag,
-          type = as.integer(t$type %||% 0L),
+          type = as.integer(t$type %or_blank% 0L),
           zotero_library = library_id,
           zotero_key = it$key
         )
       })
     })
   })
-  tags <- do.call(rbind, c(
-    list(data.frame(
-      openalex_id = character(), tag = character(), type = integer(),
-      zotero_library = integer(), zotero_key = character()
-    )),
-    unlist(unlist(rows, recursive = FALSE), recursive = FALSE)
-  ))
+  tags <- do.call(
+    rbind,
+    c(
+      list(data.frame(
+        openalex_id = character(),
+        tag = character(),
+        type = integer(),
+        zotero_library = integer(),
+        zotero_key = character()
+      )),
+      unlist(unlist(rows, recursive = FALSE), recursive = FALSE)
+    )
+  )
 
   out <- tags
   if (file.exists(output)) {
@@ -89,8 +95,13 @@ zotero_tags <- function(
   dir.create(dirname(output), recursive = TRUE, showWarnings = FALSE)
   arrow::write_parquet(out, output)
   message(
-    nrow(tags), " tag(s) on ", length(unique(tags$openalex_id)), " work(s) from ",
-    target$libraryName, " written to ", output
+    nrow(tags),
+    " tag(s) on ",
+    length(unique(tags$openalex_id)),
+    " work(s) from ",
+    target$libraryName,
+    " written to ",
+    output
   )
   invisible(tags)
 }

@@ -14,7 +14,7 @@
 #' followed by OA status and citation count. Records are processed in
 #' DuckDB-backed chunks for low memory usage.
 #'
-#' @param project_dir Optional path to project directory. If provided, used to
+#' @param project_folder Optional path to project directory. If provided, used to
 #'   set default values for `corpus` and `output` parameters. Can be omitted if
 #'   `corpus` and `output` are specified explicitly.
 #' @param corpus Path to parquet dataset, parquet Dataset/Table (e.g., from
@@ -35,9 +35,9 @@
 #'
 #' @export
 corpus_to_csljson <- function(
-  project_dir,
-  corpus = file.path(project_dir, "parquet"),
-  output = file.path(project_dir, "csljson"),
+  project_folder,
+  corpus = file.path(project_folder, "parquet"),
+  output = file.path(project_folder, "csljson"),
   chunk_size = 10000,
   overwrite = FALSE,
   verbose = TRUE
@@ -60,7 +60,7 @@ corpus_to_csljson <- function(
   }
   dir.create(output, recursive = TRUE, showWarnings = FALSE)
 
-  con <- DBI::dbConnect(.oac_duckdb())
+  con <- DBI::dbConnect(openalexEcosystemCore::eco_duckdb())
   on.exit(
     try(DBI::dbDisconnect(con, shutdown = TRUE), silent = TRUE),
     add = TRUE
@@ -152,29 +152,6 @@ corpus_to_csljson <- function(
 # -----------------------------------------------------------------------------
 # Internal helpers (non-exported)
 # -----------------------------------------------------------------------------
-
-#' DuckDB driver without the storage-location message
-#'
-#' duckdb >= 2.0.0 announces where it keeps extensions and secrets every
-#' time `duckdb()` has to pick that location itself (up to 60 times per
-#' non-interactive session, and it may prompt to create `~/.duckdb` in an
-#' interactive one). Making the choice explicit silences it. We pick exactly
-#' what duckdb would have picked -- the shared `~/.duckdb` if it exists, a
-#' per-session temporary directory otherwise -- and leave a user's own
-#' choice (`duckdb.home` option, `DUCKDB_R_HOME`) alone. Same as
-#' openalexPro's `.pro_duckdb()`.
-#'
-#' @return A duckdb driver object.
-#' @keywords internal
-#' @noRd
-.oac_duckdb <- function() {
-  user_chose <- !is.null(getOption("duckdb.home")) ||
-    nzchar(Sys.getenv("DUCKDB_R_HOME"))
-  if (user_chose || !"shared_home" %in% names(formals(duckdb::duckdb))) {
-    return(duckdb::duckdb())
-  }
-  duckdb::duckdb(shared_home = dir.exists("~/.duckdb"))
-}
 
 #' Build a SELECT statement mapping corpus fields to normalized columns
 #'
@@ -432,7 +409,7 @@ corpus_to_csljson <- function(
 #' Treats NULL/length-0/NA/empty-string as missing.
 #'
 #' @noRd
-`%||%` <- function(a, b) {
+`%or_blank%` <- function(a, b) {
   if (is.null(a) || length(a) == 0 || is.na(a) || !nzchar(as.character(a))) {
     b
   } else {
@@ -636,14 +613,19 @@ corpus_to_csljson <- function(
     ""
   }
 
-  t <- rec$type %||% ""
-  vt <- rec$venue_type %||% ""
+  t <- rec$type %or_blank% ""
+  vt <- rec$venue_type %or_blank% ""
   # nzchar(NA) is TRUE: missing (NA) ISBN/ISSN must not count as present
-  has_isbn <- !is.null(rec$isbn) && !is.na(rec$isbn) && nzchar(as.character(rec$isbn))
-  has_issn <- (!is.null(rec$issn_l) && !is.na(rec$issn_l) && nzchar(rec$issn_l)) ||
+  has_isbn <- !is.null(rec$isbn) &&
+    !is.na(rec$isbn) &&
+    nzchar(as.character(rec$isbn))
+  has_issn <- (!is.null(rec$issn_l) &&
+    !is.na(rec$issn_l) &&
+    nzchar(rec$issn_l)) ||
     (!is.null(rec$issns[[1]]) && length(rec$issns[[1]]) > 0)
-  has_container <- nzchar(rec$venue %||% "")
-  has_vol_issue <- nzchar(rec$volume %||% "") || nzchar(rec$number %||% "")
+  has_container <- nzchar(rec$venue %or_blank% "")
+  has_vol_issue <- nzchar(rec$volume %or_blank% "") ||
+    nzchar(rec$number %or_blank% "")
   csl_type <- .infer_csl_type(
     t,
     vt,
@@ -693,7 +675,9 @@ corpus_to_csljson <- function(
   }
 
   # ISSN
-  issn_val <- if (!is.null(rec$issn_l) && !is.na(rec$issn_l) && nzchar(rec$issn_l)) {
+  issn_val <- if (
+    !is.null(rec$issn_l) && !is.na(rec$issn_l) && nzchar(rec$issn_l)
+  ) {
     rec$issn_l
   } else if (!is.null(rec$issns[[1]]) && length(rec$issns[[1]]) > 0) {
     paste(as.character(rec$issns[[1]]), collapse = ",")
@@ -712,7 +696,9 @@ corpus_to_csljson <- function(
     if (!is.null(rec$is_oa) && !is.na(rec$is_oa)) {
       parts_note <- c(parts_note, paste0("OA:", as.character(rec$is_oa)))
     }
-    if (!is.null(rec$oa_status) && !is.na(rec$oa_status) && nzchar(rec$oa_status)) {
+    if (
+      !is.null(rec$oa_status) && !is.na(rec$oa_status) && nzchar(rec$oa_status)
+    ) {
       parts_note <- c(parts_note, paste0("OA_status:", rec$oa_status))
     }
     if (!is.null(rec$cited_by_count) && !is.na(rec$cited_by_count)) {
@@ -721,25 +707,34 @@ corpus_to_csljson <- function(
     if (length(parts_note)) note_val <- paste(parts_note, collapse = "; ")
   }
   # First note line "OpenAlex: W..." -- Zotero imports the note into Extra
-  oa_id <- sub("^https?://openalex\\.org/", "", rec$id %||% "", ignore.case = TRUE)
+  oa_id <- sub(
+    "^https?://openalex\\.org/",
+    "",
+    rec$id %or_blank% "",
+    ignore.case = TRUE
+  )
   if (nzchar(oa_id)) {
     note_val <- paste(c(paste0("OpenAlex: ", oa_id), note_val), collapse = "\n")
   }
 
-  it <- list(type = csl_type, id = rec$id %||% "", title = rec$title %||% "")
+  it <- list(
+    type = csl_type,
+    id = rec$id %or_blank% "",
+    title = rec$title %or_blank% ""
+  )
   if (length(auths)) {
     it$author <- auths
   }
   if (!is.null(issued_parts) && length(issued_parts) > 0) {
     it$issued <- list("date-parts" = list(issued_parts))
   }
-  if (nzchar(rec$venue %||% "")) {
+  if (nzchar(rec$venue %or_blank% "")) {
     it[["container-title"]] <- rec$venue
   }
-  if (nzchar(rec$volume %||% "")) {
+  if (nzchar(rec$volume %or_blank% "")) {
     it$volume <- rec$volume
   }
-  if (nzchar(rec$number %||% "")) {
+  if (nzchar(rec$number %or_blank% "")) {
     it$issue <- rec$number
   }
   if (nzchar(pages)) {
@@ -747,11 +742,11 @@ corpus_to_csljson <- function(
   }
 
   # DOI and URL
-  if (nzchar(rec$doi %||% "")) {
-    doi_norm <- .normalize_doi(rec$doi %||% "")
+  if (nzchar(rec$doi %or_blank% "")) {
+    doi_norm <- .normalize_doi(rec$doi %or_blank% "")
     if (nzchar(doi_norm)) it$DOI <- doi_norm
   }
-  if (nzchar(rec$url %||% "")) {
+  if (nzchar(rec$url %or_blank% "")) {
     url_val <- as.character(rec$url)
     if (
       !("DOI" %in%
@@ -762,16 +757,16 @@ corpus_to_csljson <- function(
     }
   }
 
-  if (nzchar(rec$abstract %||% "")) {
+  if (nzchar(rec$abstract %or_blank% "")) {
     it$abstract <- rec$abstract
   }
-  if (nzchar(rec$publisher %||% "")) {
+  if (nzchar(rec$publisher %or_blank% "")) {
     it$publisher <- rec$publisher
   }
   if (nzchar(issn_val)) {
     it$ISSN <- issn_val
   }
-  if (nzchar(rec$language %||% "")) {
+  if (nzchar(rec$language %or_blank% "")) {
     it$language <- rec$language
   }
   if (!is.null(keyword_val)) {

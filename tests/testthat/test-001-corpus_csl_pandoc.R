@@ -9,7 +9,7 @@
 # that every record in, comes out.
 bib_keys <- function(path) {
   lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
-  sort(sub("^@[^{]+\\{([^,]+),.*$", "\\1", grep("^@", lines, value = TRUE)))
+  sort(sub("^@[^{]+\\{([^,]+),.*$", "\\1", grepv("^@", lines)))
 }
 
 work_ids <- function(path) {
@@ -140,8 +140,11 @@ test_that("csljson_convert_pandoc to bibtex (directory) matches fixtures", {
     bn <- basename(f)
     gen <- file.path(out_btx, bn)
     expect_true(file.exists(gen), info = paste("missing generated:", bn))
-    expect_equal(bib_keys(gen), bib_keys(f),
-                 info = paste("BibTeX entries differ for:", bn))
+    expect_equal(
+      bib_keys(gen),
+      bib_keys(f),
+      info = paste("BibTeX entries differ for:", bn)
+    )
   }
 })
 
@@ -201,8 +204,11 @@ test_that("csljson_convert_pandoc to biblatex (directory) matches fixtures", {
     bn <- basename(f)
     gen <- file.path(out_blx, bn)
     expect_true(file.exists(gen), info = paste("missing generated:", bn))
-    expect_equal(bib_keys(gen), bib_keys(f),
-                 info = paste("BibLaTeX entries differ for:", bn))
+    expect_equal(
+      bib_keys(gen),
+      bib_keys(f),
+      info = paste("BibLaTeX entries differ for:", bn)
+    )
   }
 })
 
