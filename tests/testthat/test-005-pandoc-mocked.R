@@ -9,15 +9,29 @@ mock_pandoc <- function(available = TRUE, env = parent.frame()) {
   log$calls <- list()
   testthat::local_mocked_bindings(
     pandoc_available = function(...) available,
-    pandoc_convert = function(input, to = NULL, from = NULL, output = NULL,
-                              citeproc = FALSE, options = NULL, ...) {
+    pandoc_convert = function(
+      input,
+      to = NULL,
+      from = NULL,
+      output = NULL,
+      citeproc = FALSE,
+      options = NULL,
+      ...
+    ) {
       log$calls[[length(log$calls) + 1L]] <- list(
-        input = input, to = to, from = from, output = output,
-        options = options, json = if (identical(from, "csljson")) {
+        input = input,
+        to = to,
+        from = from,
+        output = output,
+        options = options,
+        json = if (identical(from, "csljson")) {
           jsonlite::read_json(input)
         }
       )
-      writeLines(c("# References", "", "::: {#refs .references}", "Ref 1", ":::"), output)
+      writeLines(
+        c("# References", "", "::: {#refs .references}", "Ref 1", ":::"),
+        output
+      )
       invisible(output)
     },
     .package = "rmarkdown",
@@ -32,7 +46,12 @@ csl_dir <- function(n = 2L, abstract = "short") {
   dir.create(d)
   for (i in seq_len(n)) {
     jsonlite::write_json(
-      list(list(type = "article-journal", id = paste0("W", i), title = "t", abstract = abstract)),
+      list(list(
+        type = "article-journal",
+        id = paste0("W", i),
+        title = "t",
+        abstract = abstract
+      )),
       file.path(d, sprintf("chunk_%d.json", i)),
       auto_unbox = TRUE
     )
@@ -53,7 +72,8 @@ test_that(".normalize_json_for_pandoc drops over-long abstracts only", {
   long <- strrep("a", 11)
   jsonlite::write_json(
     list(list(id = "W1", abstract = long), list(id = "W2", abstract = "ok")),
-    f, auto_unbox = TRUE
+    f,
+    auto_unbox = TRUE
   )
   res <- .normalize_json_for_pandoc(f, cap = 10)
   expect_true(res$sanitized)
@@ -85,19 +105,39 @@ test_that(".build_pandoc_options maps html, pdf and CSL options", {
   base <- c("--citeproc", "--bibliography=a.json", "--bibliography=b.json")
   expect_equal(.build_pandoc_options("docx", c("a.json", "b.json")), base)
   expect_equal(
-    .build_pandoc_options("html", c("a.json", "b.json"), references_csl = "apa.csl"),
+    .build_pandoc_options(
+      "html",
+      c("a.json", "b.json"),
+      references_csl = "apa.csl"
+    ),
     c(base, "--standalone", "--csl=apa.csl")
   )
   pdf <- .build_pandoc_options(
-    "pdf", "a.json",
-    pdf_engine = "lualatex", pdf_mainfont = "Serif", pdf_sansfont = "",
-    pdf_monofont = "Mono", pdf_cjk_mainfont = "Noto CJK", pdf_cjk_options = "Scale=0.9"
+    "pdf",
+    "a.json",
+    pdf_engine = "lualatex",
+    pdf_mainfont = "Serif",
+    pdf_sansfont = "",
+    pdf_monofont = "Mono",
+    pdf_cjk_mainfont = "Noto CJK",
+    pdf_cjk_options = "Scale=0.9"
   )
-  expect_equal(pdf, c(
-    "--citeproc", "--bibliography=a.json", "--pdf-engine=lualatex",
-    "-V", "mainfont=Serif", "-V", "monofont=Mono",
-    "-V", "CJKmainfont=Noto CJK", "-V", "CJKoptions=Scale=0.9"
-  ))
+  expect_equal(
+    pdf,
+    c(
+      "--citeproc",
+      "--bibliography=a.json",
+      "--pdf-engine=lualatex",
+      "-V",
+      "mainfont=Serif",
+      "-V",
+      "monofont=Mono",
+      "-V",
+      "CJKmainfont=Noto CJK",
+      "-V",
+      "CJKoptions=Scale=0.9"
+    )
+  )
   expect_equal(
     .build_pandoc_options("pdf", "a.json", pdf_engine = NULL),
     c("--citeproc", "--bibliography=a.json")
@@ -112,18 +152,29 @@ test_that(".ensure_dir creates directories and rejects files", {
   f <- tempfile()
   writeLines("x", f)
   expect_error(.ensure_dir(f), "must be a directory")
-  expect_error(.ensure_dir(file.path(f, "sub")), "Could not create output directory")
+  expect_error(
+    .ensure_dir(file.path(f, "sub")),
+    "Could not create output directory"
+  )
 })
 
 test_that("directory -> bib: one .bib per chunk, overwrite and [sanitized]", {
   log <- mock_pandoc()
   input <- csl_dir(2L, abstract = strrep("a", 10001))
   out <- tempfile("bib_")
-  msgs <- capture_messages(res <- csljson_convert_pandoc(input, out, to = "biblatex"))
-  expect_equal(trimws(msgs), paste0(
-    "Converting with pandoc: chunk_", 1:2, ".json -> chunk_", 1:2,
-    ".bib (biblatex) [sanitized]"
-  ))
+  msgs <- capture_messages(
+    res <- csljson_convert_pandoc(input, out, to = "biblatex")
+  )
+  expect_equal(
+    trimws(msgs),
+    paste0(
+      "Converting with pandoc: chunk_",
+      1:2,
+      ".json -> chunk_",
+      1:2,
+      ".bib (biblatex) [sanitized]"
+    )
+  )
   expect_equal(basename(res), c("chunk_1.bib", "chunk_2.bib"))
   expect_length(log$calls, 2L)
   expect_equal(log$calls[[1]]$to, "biblatex")
@@ -135,7 +186,13 @@ test_that("directory -> bib: one .bib per chunk, overwrite and [sanitized]", {
     "Set overwrite = TRUE"
   )
   writeLines("stale", res[1])
-  csljson_convert_pandoc(input, out, to = "biblatex", overwrite = TRUE, verbose = FALSE)
+  csljson_convert_pandoc(
+    input,
+    out,
+    to = "biblatex",
+    overwrite = TRUE,
+    verbose = FALSE
+  )
   expect_false(identical(readLines(res[1]), "stale"))
 })
 
@@ -143,8 +200,14 @@ test_that("directory input without chunk files is an error", {
   mock_pandoc()
   empty <- tempfile("csl_")
   dir.create(empty)
-  expect_error(csljson_convert_pandoc(empty, tempfile(), to = "bibtex"), "No chunk_\\*\\.json")
-  expect_error(csljson_convert_pandoc(empty, tempfile(), to = "html"), "No chunk_\\*\\.json")
+  expect_error(
+    csljson_convert_pandoc(empty, tempfile(), to = "bibtex"),
+    "No chunk_\\*\\.json"
+  )
+  expect_error(
+    csljson_convert_pandoc(empty, tempfile(), to = "html"),
+    "No chunk_\\*\\.json"
+  )
 })
 
 test_that("directory -> formatted: references.<ext> from all chunks", {
@@ -152,7 +215,12 @@ test_that("directory -> formatted: references.<ext> from all chunks", {
   input <- csl_dir(2L)
   out <- tempfile("md_")
   expect_message(
-    res <- csljson_convert_pandoc(input, out, to = "markdown", references_csl = "apa.csl"),
+    res <- csljson_convert_pandoc(
+      input,
+      out,
+      to = "markdown",
+      references_csl = "apa.csl"
+    ),
     "Rendering formatted references: references.md (markdown)",
     fixed = TRUE
   )
@@ -171,13 +239,26 @@ test_that("directory -> formatted: references.<ext> from all chunks", {
     "Set overwrite = TRUE"
   )
   writeLines("stale", res)
-  csljson_convert_pandoc(input, out, to = "markdown", overwrite = TRUE, verbose = FALSE)
+  csljson_convert_pandoc(
+    input,
+    out,
+    to = "markdown",
+    overwrite = TRUE,
+    verbose = FALSE
+  )
   expect_equal(readLines(res), c("# References", "", "Ref 1"))
-  pdf <-csljson_convert_pandoc(
-    input, out, to = "pdf", overwrite = TRUE, verbose = FALSE, pdf_mainfont = "Serif"
+  pdf <- csljson_convert_pandoc(
+    input,
+    out,
+    to = "pdf",
+    overwrite = TRUE,
+    verbose = FALSE,
+    pdf_mainfont = "Serif"
   )
   expect_identical(basename(pdf), "references.pdf")
-  expect_true(all(c("--pdf-engine=xelatex", "mainfont=Serif") %in% log$calls[[3]]$options))
+  expect_true(all(
+    c("--pdf-engine=xelatex", "mainfont=Serif") %in% log$calls[[3]]$options
+  ))
   # only markdown is post-processed
   expect_true(any(grepl("^:::", readLines(pdf))))
 })
@@ -200,7 +281,13 @@ test_that("single file -> bib: extension, nested dir and overwrite", {
     csljson_convert_pandoc(input, res, to = "bibtex", verbose = FALSE),
     "Output file exists"
   )
-  csljson_convert_pandoc(input, res, to = "bibtex", overwrite = TRUE, verbose = FALSE)
+  csljson_convert_pandoc(
+    input,
+    res,
+    to = "bibtex",
+    overwrite = TRUE,
+    verbose = FALSE
+  )
   expect_length(log$calls, 2L)
 })
 
@@ -214,14 +301,20 @@ test_that("single file -> formatted: extension, nested dir and overwrite", {
     fixed = TRUE
   )
   expect_identical(res, normalizePath(paste0(out, ".tex")))
-  expect_true(paste0("--bibliography=", normalizePath(input)) %in% log$calls[[1]]$options)
+  expect_true(
+    paste0("--bibliography=", normalizePath(input)) %in% log$calls[[1]]$options
+  )
 
   expect_error(
     csljson_convert_pandoc(input, res, to = "latex", verbose = FALSE),
     "Output file exists"
   )
   html <- csljson_convert_pandoc(
-    input, res, to = "html", overwrite = TRUE, verbose = FALSE
+    input,
+    res,
+    to = "html",
+    overwrite = TRUE,
+    verbose = FALSE
   )
   # an explicit extension is kept even if it does not match `to`
   expect_identical(html, res)

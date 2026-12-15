@@ -1,3 +1,20 @@
+# openalexConvert 0.2.0
+
+* Agent skill `openalex-convert` in `inst/skills` (STANDARD P11, openalexPro/openalexPro_Ecosystem#7); install it with `openalexEcosystemCore::skill_install(which = "packages")`.
+
+* **Breaking:** argument names follow STANDARD P10 (openalexPro/openalexPro_Ecosystem#8): `corpus_to_csljson(project_folder)`, `corpus_to_zotero(project_folder)` and `zotero_tags(project_folder)` (was `project_dir`).
+
+* Uses the shared helpers of openalexEcosystemCore (openalexPro/openalexPro_Ecosystem#8): `eco_duckdb()` and `eco_oa_id()`. DOI parsing stays with `openalexPro::extract_doi()`, which validates.
+
+* Requires R >= 4.5, the ecosystem minimum (openalexPro/openalexPro_Ecosystem#8).
+* Breaking: the Zotero local API key of `csljson_to_zotero()` (and
+  `corpus_to_zotero()`) now comes from openalexEcosystemCore: the `api_key`
+  setting holds the name of the keyring entry (default `"API_zotero_local"`;
+  change it with `openalexEcosystemCore::eco_set("openalexConvert", api_key = "<entry>")`),
+  and the key is read with `openalexEcosystemCore::eco_key()`. The environment
+  variable `ZOTERO_LOCAL_API_KEY` is no longer read. openalexConvert now
+  imports openalexEcosystemCore (openalexPro/openalexPro_Ecosystem#8).
+
 # openalexConvert 0.1.3
 
 - DuckDB connections no longer print duckdb 2.0's "storing downloaded

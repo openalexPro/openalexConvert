@@ -183,36 +183,41 @@ csljson_convert_pandoc <- function(
   in_use <- normalizePath(path, mustWork = TRUE)
   tmp_in <- tempfile(fileext = ".json")
   sanitized <- FALSE
-  ok <- tryCatch({
-    j <- jsonlite::fromJSON(in_use, simplifyVector = FALSE)
-    if (isTRUE(drop_long_abstracts) && is.list(j)) {
-      if (!is.null(j) && length(j) > 0 && is.null(names(j))) {
-        for (kk in seq_along(j)) {
-          it <- j[[kk]]
-          if (
-            is.list(it) &&
-              !is.null(it$abstract) &&
-              is.character(it$abstract)
-          ) {
-            ab <- it$abstract
-            if (length(ab) == 1L && nchar(ab, allowNA = FALSE) > cap) {
-              it$abstract <- NULL
-              j[[kk]] <- it
-              sanitized <- TRUE
+  ok <- tryCatch(
+    {
+      j <- jsonlite::fromJSON(in_use, simplifyVector = FALSE)
+      if (isTRUE(drop_long_abstracts) && is.list(j)) {
+        if (!is.null(j) && length(j) > 0 && is.null(names(j))) {
+          for (kk in seq_along(j)) {
+            it <- j[[kk]]
+            if (
+              is.list(it) &&
+                !is.null(it$abstract) &&
+                is.character(it$abstract)
+            ) {
+              ab <- it$abstract
+              if (length(ab) == 1L && nchar(ab, allowNA = FALSE) > cap) {
+                it$abstract <- NULL
+                j[[kk]] <- it
+                sanitized <- TRUE
+              }
             }
           }
-        }
-      } else if (!is.null(j$abstract) && is.character(j$abstract)) {
-        if (nchar(j$abstract, allowNA = FALSE) > cap) {
-          j$abstract <- NULL
-          sanitized <- TRUE
+        } else if (!is.null(j$abstract) && is.character(j$abstract)) {
+          if (nchar(j$abstract, allowNA = FALSE) > cap) {
+            j$abstract <- NULL
+            sanitized <- TRUE
+          }
         }
       }
-    }
-    jsonlite::toJSON(j, auto_unbox = TRUE) |> writeLines(con = tmp_in)
-    TRUE
-  }, error = function(e) FALSE)
-  if (ok) in_use <- tmp_in
+      jsonlite::toJSON(j, auto_unbox = TRUE) |> writeLines(con = tmp_in)
+      TRUE
+    },
+    error = function(e) FALSE
+  )
+  if (ok) {
+    in_use <- tmp_in
+  }
   list(path = in_use, sanitized = sanitized)
 }
 
@@ -323,8 +328,14 @@ csljson_convert_pandoc <- function(
     )
     if (isTRUE(verbose)) {
       message(
-        "Converting with pandoc: ", basename(in_f), " -> ", basename(out_f),
-        " (", to, ")", if (norm$sanitized) " [sanitized]" else ""
+        "Converting with pandoc: ",
+        basename(in_f),
+        " -> ",
+        basename(out_f),
+        " (",
+        to,
+        ")",
+        if (norm$sanitized) " [sanitized]" else ""
       )
     }
     rmarkdown::pandoc_convert(
@@ -412,11 +423,14 @@ csljson_convert_pandoc <- function(
     options = c(extra)
   )
   if (identical(to, "markdown")) {
-    try({
-      txt <- readLines(refs_out, warn = FALSE, encoding = "UTF-8")
-      keep <- !grepl("^:{3,}\\s*(\\{.*\\})?$", txt)
-      writeLines(txt[keep], refs_out, useBytes = TRUE)
-    }, silent = TRUE)
+    try(
+      {
+        txt <- readLines(refs_out, warn = FALSE, encoding = "UTF-8")
+        keep <- !grepl("^:{3,}\\s*(\\{.*\\})?$", txt)
+        writeLines(txt[keep], refs_out, useBytes = TRUE)
+      },
+      silent = TRUE
+    )
   }
   invisible(normalizePath(refs_out, mustWork = FALSE))
 }
@@ -433,7 +447,9 @@ csljson_convert_pandoc <- function(
     dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
   }
   if (file.exists(out_file)) {
-    if (!overwrite) stop("Output file exists: ", out_file)
+    if (!overwrite) {
+      stop("Output file exists: ", out_file)
+    }
     unlink(out_file)
   }
   if (isTRUE(verbose)) {
@@ -442,7 +458,9 @@ csljson_convert_pandoc <- function(
       basename(input_file),
       " -> ",
       basename(out_file),
-      " (", to, ")"
+      " (",
+      to,
+      ")"
     )
   }
   norm <- .normalize_json_for_pandoc(input_file, drop_long_abstracts = FALSE)
@@ -486,13 +504,13 @@ csljson_convert_pandoc <- function(
   refs_out <- output
   if (identical(tools::file_ext(refs_out), "")) {
     ext <- switch(
-    to,
-    docx = ".docx",
-    markdown = ".md",
-    latex = ".tex",
-    html = ".html",
-    pdf = ".pdf"
-  )
+      to,
+      docx = ".docx",
+      markdown = ".md",
+      latex = ".tex",
+      html = ".html",
+      pdf = ".pdf"
+    )
     refs_out <- paste0(refs_out, ext)
   }
   rd <- dirname(refs_out)
@@ -501,7 +519,9 @@ csljson_convert_pandoc <- function(
   }
   refs_out <- normalizePath(refs_out, mustWork = FALSE)
   if (file.exists(refs_out)) {
-    if (!overwrite) stop("Output file exists: ", refs_out)
+    if (!overwrite) {
+      stop("Output file exists: ", refs_out)
+    }
     unlink(refs_out)
   }
   if (isTRUE(verbose)) {
@@ -521,11 +541,14 @@ csljson_convert_pandoc <- function(
     options = c(extra)
   )
   if (identical(to, "markdown")) {
-    try({
-      txt <- readLines(refs_out, warn = FALSE, encoding = "UTF-8")
-      keep <- !grepl("^:{3,}\\s*(\\{.*\\})?$", txt)
-      writeLines(txt[keep], refs_out, useBytes = TRUE)
-    }, silent = TRUE)
+    try(
+      {
+        txt <- readLines(refs_out, warn = FALSE, encoding = "UTF-8")
+        keep <- !grepl("^:{3,}\\s*(\\{.*\\})?$", txt)
+        writeLines(txt[keep], refs_out, useBytes = TRUE)
+      },
+      silent = TRUE
+    )
   }
   invisible(normalizePath(refs_out, mustWork = FALSE))
 }

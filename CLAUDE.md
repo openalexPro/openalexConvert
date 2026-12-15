@@ -113,7 +113,7 @@ one-shot wrapper (corpus -> temp CSL JSON, 1000 works per chunk -> `csljson_to_z
 `zotero_tags()` ([R/zotero_tags.R](R/zotero_tags.R)) goes the other way for
 tags only: it reuses `.zotero_openalex_index()` (whose item data carries the
 tags), flattens them to one row per OpenAlex ID x tag x Zotero item, and writes
-`<project_dir>/zotero_tags.parquet` -- a sidecar next to `parquet/`, never a
+`<project_folder>/zotero_tags.parquet` -- a sidecar next to `parquet/`, never a
 column in the corpus, because openalexPro rewrites the corpus on re-fetch.
 Rows of the current library are replaced, other libraries' rows kept.
 

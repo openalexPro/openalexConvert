@@ -116,7 +116,11 @@
 #'   `"http://127.0.0.1:23119"`.
 #' @param api_key Key for Zotero's local API, only needed for
 #'   `existing = "update"` or `"overwrite"`, `tags` or `collection`. Defaults to
-#'   `Sys.getenv("ZOTERO_LOCAL_API_KEY")`; if empty, Zotero is asked for one.
+#'   the key in the keyring entry named by the `api_key` setting
+#'   (default `"API_zotero_local"`; change it with
+#'   `openalexEcosystemCore::eco_set("openalexConvert", api_key = "<entry>")`),
+#'   read with [openalexEcosystemCore::eco_key()]; if `NULL` or empty, Zotero
+#'   is asked for one.
 #' @param timeout Seconds to wait for Zotero to import one file. Default
 #'   `3600`; a 10000-item chunk can take 10 to 30 minutes (see "Speed").
 #'
@@ -159,7 +163,7 @@ csljson_to_zotero <- function(
   tags = NULL,
   collection = NULL,
   url = "http://127.0.0.1:23119",
-  api_key = Sys.getenv("ZOTERO_LOCAL_API_KEY"),
+  api_key = openalexEcosystemCore::eco_key("openalexConvert"),
   timeout = 3600
 ) {
   method <- match.arg(method)
@@ -181,13 +185,16 @@ csljson_to_zotero <- function(
   target <- .zotero_selected(url)
   if (!isTRUE(target$editable)) {
     stop(
-      "The library/collection selected in Zotero ('", target$name,
+      "The library/collection selected in Zotero ('",
+      target$name,
       "') is read-only. Select an editable one and try again.",
       call. = FALSE
     )
   }
   message(
-    "Importing ", length(files), " file(s) into Zotero: ",
+    "Importing ",
+    length(files),
+    " file(s) into Zotero: ",
     target$libraryName,
     if (!is.null(target$id)) paste0(" / ", target$name)
   )
@@ -197,13 +204,24 @@ csljson_to_zotero <- function(
   if (length(index)) {
     message(length(index), " OpenAlex ID(s) already in this library")
   }
-  if ((existing != "skip" && length(index)) || length(tag_index) || length(collection)) {
-    api$key <- if (nzchar(api_key)) api_key else .zotero_local_key(api)
+  if (
+    (existing != "skip" && length(index)) ||
+      length(tag_index) ||
+      length(collection)
+  ) {
+    api$key <- if (length(api_key) && nzchar(api_key)) {
+      api_key
+    } else {
+      .zotero_local_key(api)
+    }
   }
   coll <- NULL
   if (length(collection)) {
     coll <- .zotero_collection(api, collection)
-    message("Adding the works to collection ", paste(collection, collapse = " / "))
+    message(
+      "Adding the works to collection ",
+      paste(collection, collapse = " / ")
+    )
   }
 
   session <- paste0("openalexConvert-", format(Sys.time(), "%Y%m%d%H%M%OS3"))
@@ -250,7 +268,11 @@ csljson_to_zotero <- function(
         if (!is.null(coll) && any(known)) {
           # collections are independent of the item: skipped works join too
           step <- tryCatch(
-            .zotero_add_to_collection(api, unlist(unname(index[ids[known]]), recursive = FALSE), coll),
+            .zotero_add_to_collection(
+              api,
+              unlist(unname(index[ids[known]]), recursive = FALSE),
+              coll
+            ),
             error = function(e) list(n = 0L, message = conditionMessage(e))
           )
           res$ok <- !nzchar(step$message)
@@ -260,8 +282,13 @@ csljson_to_zotero <- function(
         known <- known[!known]
       }
 
-      if (any(!known) && res$ok) {
-        imp <- .zotero_import(url, items[!known], paste0(session, "-", i), timeout)
+      if (!all(known) && res$ok) {
+        imp <- .zotero_import(
+          url,
+          items[!known],
+          paste0(session, "-", i),
+          timeout
+        )
         res$status_code <- imp$status_code
         res$ok <- imp$ok
         res$n_items <- length(imp$items)
@@ -269,7 +296,9 @@ csljson_to_zotero <- function(
         if (imp$ok && (length(tag_index) || !is.null(coll))) {
           step <- tryCatch(
             .zotero_finish_new(api, imp$items, tag_index, coll),
-            error = function(e) list(n = 0L, n_tagged = 0L, message = conditionMessage(e))
+            error = function(e) {
+              list(n = 0L, n_tagged = 0L, message = conditionMessage(e))
+            }
           )
           res$n_tagged <- step$n_tagged
           res$ok <- !nzchar(step$message)
@@ -278,18 +307,32 @@ csljson_to_zotero <- function(
       }
 
       if (any(known) && res$ok) {
-        imp <- .zotero_import(url, items[known], paste0(session, "-", i, "-u"), timeout)
+        imp <- .zotero_import(
+          url,
+          items[known],
+          paste0(session, "-", i, "-u"),
+          timeout
+        )
         res$status_code <- imp$status_code
         step <- if (!imp$ok) {
           list(n = 0L, message = imp$message)
         } else {
           tryCatch(
-            .zotero_update(api, imp$items, index, blank = existing == "overwrite", tag_index, coll),
-            error = function(e) list(n = 0L, n_tagged = 0L, message = conditionMessage(e))
+            .zotero_update(
+              api,
+              imp$items,
+              index,
+              blank = existing == "overwrite",
+              tag_index,
+              coll
+            ),
+            error = function(e) {
+              list(n = 0L, n_tagged = 0L, message = conditionMessage(e))
+            }
           )
         }
         res$n_updated <- step$n
-        res$n_tagged <- res$n_tagged + (step$n_tagged %||% 0L)
+        res$n_tagged <- res$n_tagged + (step$n_tagged %or_blank% 0L)
         res$ok <- !nzchar(step$message)
         res$message <- step$message
       }
@@ -312,7 +355,8 @@ csljson_to_zotero <- function(
 #'
 #' @noRd
 .csl_openalex_id <- function(id) {
-  sub("^https?://openalex\\.org/", "", id %||% "", ignore.case = TRUE)
+  id <- openalexEcosystemCore::eco_oa_id(id %or_blank% "")
+  if (is.na(id)) "" else id
 }
 
 #' OpenAlex ID ("W123") from a Zotero Extra field, or NA
@@ -325,12 +369,15 @@ csljson_to_zotero <- function(
 #'
 #' @noRd
 .extra_openalex_id <- function(extra) {
-  extra <- extra %||% ""
-  m <- regmatches(extra, regexec(
-    "(?im)^\\s*(?:openalex(?: work id)?|openalex\\.work_id)\\s*:\\s*(?:https?://(?:www\\.)?openalex\\.org/)?(w\\d+)\\s*$",
+  extra <- extra %or_blank% ""
+  m <- regmatches(
     extra,
-    perl = TRUE
-  ))[[1]]
+    regexec(
+      "(?im)^\\s*(?:openalex(?: work id)?|openalex\\.work_id)\\s*:\\s*(?:https?://(?:www\\.)?openalex\\.org/)?(w\\d+)\\s*$",
+      extra,
+      perl = TRUE
+    )
+  )[[1]]
   if (length(m)) toupper(m[[2]]) else NA_character_
 }
 
@@ -347,7 +394,9 @@ csljson_to_zotero <- function(
       jsonlite::fromJSON(simplifyVector = FALSE),
     error = function(e) {
       stop(
-        "Cannot reach Zotero at ", url, ". Is the Zotero desktop app running?",
+        "Cannot reach Zotero at ",
+        url,
+        ". Is the Zotero desktop app running?",
         call. = FALSE
       )
     }
@@ -360,7 +409,12 @@ csljson_to_zotero <- function(
 #'
 #' @noRd
 .zotero_import <- function(url, items, session, timeout) {
-  out <- list(status_code = NA_integer_, ok = FALSE, items = list(), message = "")
+  out <- list(
+    status_code = NA_integer_,
+    ok = FALSE,
+    items = list(),
+    message = ""
+  )
   json <- jsonlite::toJSON(items, auto_unbox = TRUE, digits = NA, null = "null")
   resp <- try(
     httr2::request(url) |>
@@ -400,11 +454,18 @@ csljson_to_zotero <- function(
   resp <- httr2::request(url) |>
     httr2::req_url_path("/api/users/0/groups") |>
     httr2::req_perform()
-  groups <- jsonlite::fromJSON(httr2::resp_body_string(resp), simplifyVector = FALSE)
+  groups <- jsonlite::fromJSON(
+    httr2::resp_body_string(resp),
+    simplifyVector = FALSE
+  )
   hit <- Filter(function(g) identical(g$data$name, library_name), groups)
   list(
     url = url,
-    prefix = if (length(hit)) paste0("/api/groups/", hit[[1]]$id) else "/api/users/0",
+    prefix = if (length(hit)) {
+      paste0("/api/groups/", hit[[1]]$id)
+    } else {
+      "/api/users/0"
+    },
     server_id = httr2::resp_header(resp, "Zotero-Server-ID"),
     key = NULL
   )
@@ -435,8 +496,11 @@ csljson_to_zotero <- function(
   repeat {
     batch <- .zotero_local_req(api, "/items") |>
       httr2::req_url_query(
-        q = "OpenAlex", qmode = "everything", format = "json",
-        limit = 100L, start = start
+        q = "OpenAlex",
+        qmode = "everything",
+        format = "json",
+        limit = 100L,
+        start = start
       ) |>
       httr2::req_perform() |>
       httr2::resp_body_string() |>
@@ -461,7 +525,9 @@ csljson_to_zotero <- function(
   if (!is.null(.zotero_env$key)) {
     return(.zotero_env$key)
   }
-  message("Asking Zotero for write access: choose 'Always Allow' in the dialog.")
+  message(
+    "Asking Zotero for write access: choose 'Always Allow' in the dialog."
+  )
   resp <- httr2::request(api$url) |>
     httr2::req_url_path("/api/local/authorize") |>
     httr2::req_headers(`Zotero-Server-ID` = api$server_id) |>
@@ -470,9 +536,16 @@ csljson_to_zotero <- function(
     httr2::req_error(is_error = function(resp) FALSE) |>
     httr2::req_perform()
   # status first: an error body may be plain text, not JSON
-  body <- if (httr2::resp_status(resp) == 200L) jsonlite::fromJSON(httr2::resp_body_string(resp), simplifyVector = FALSE) else list()
+  body <- if (httr2::resp_status(resp) == 200L) {
+    jsonlite::fromJSON(httr2::resp_body_string(resp), simplifyVector = FALSE)
+  } else {
+    list()
+  }
   if (is.null(body$key)) {
-    stop("Zotero did not grant write access (needed for existing = \"update\" or \"overwrite\", and for tags).", call. = FALSE)
+    stop(
+      "Zotero did not grant write access (needed for existing = \"update\" or \"overwrite\", and for tags).",
+      call. = FALSE
+    )
   }
   if (!isTRUE(body$remember)) {
     stop(
@@ -495,9 +568,20 @@ csljson_to_zotero <- function(
 #'
 #' @noRd
 .zotero_update_object <- function(new, old, blank, tags = NULL, coll = NULL) {
-  keep <- c("key", "version", "dateAdded", "dateModified", "collections", "tags", "relations", "parentItem")
+  keep <- c(
+    "key",
+    "version",
+    "dateAdded",
+    "dateModified",
+    "collections",
+    "tags",
+    "relations",
+    "parentItem"
+  )
   upd <- new[setdiff(names(new), keep)]
-  upd <- upd[!vapply(upd, function(v) identical(v, "") || identical(v, list()), NA)]
+  upd <- upd[
+    !vapply(upd, function(v) identical(v, "") || identical(v, list()), NA)
+  ]
   if (blank) {
     for (nm in setdiff(names(old), c(names(upd), keep))) {
       if (is.character(old[[nm]]) && length(old[[nm]]) == 1L) upd[[nm]] <- ""
@@ -533,17 +617,32 @@ csljson_to_zotero <- function(
   for (batch in split(objects, ceiling(seq_along(objects) / 50L))) {
     resp <- .zotero_local_req(api, "/items") |>
       httr2::req_body_raw(
-        as.character(jsonlite::toJSON(unname(batch), auto_unbox = TRUE, digits = NA, null = "null")),
+        as.character(jsonlite::toJSON(
+          unname(batch),
+          auto_unbox = TRUE,
+          digits = NA,
+          null = "null"
+        )),
         type = "application/json"
       ) |>
       httr2::req_error(is_error = function(resp) FALSE) |>
       httr2::req_perform()
     if (httr2::resp_status(resp) != 200L) {
-      stop("Writing to Zotero failed: ", substr(httr2::resp_body_string(resp), 1L, 500L), call. = FALSE)
+      stop(
+        "Writing to Zotero failed: ",
+        substr(httr2::resp_body_string(resp), 1L, 500L),
+        call. = FALSE
+      )
     }
-    body <- jsonlite::fromJSON(httr2::resp_body_string(resp), simplifyVector = FALSE)
+    body <- jsonlite::fromJSON(
+      httr2::resp_body_string(resp),
+      simplifyVector = FALSE
+    )
     n <- n + length(body$success) + length(body$unchanged)
-    failed <- c(failed, vapply(body$failed, function(x) x$message %||% "", ""))
+    failed <- c(
+      failed,
+      vapply(body$failed, function(x) x$message %or_blank% "", "")
+    )
   }
   list(n = n, message = paste(unique(failed), collapse = "; "))
 }
@@ -554,13 +653,26 @@ csljson_to_zotero <- function(
 #' message = "" or error text).
 #'
 #' @noRd
-.zotero_update <- function(api, imported, index, blank, tag_index = NULL, coll = NULL) {
+.zotero_update <- function(
+  api,
+  imported,
+  index,
+  blank,
+  tag_index = NULL,
+  coll = NULL
+) {
   updates <- list()
   for (new in imported) {
     id <- .extra_openalex_id(new$extra)
     tags <- if (!is.null(tag_index)) c(list(), tag_index[[id]])
     for (old in index[[id]]) {
-      updates[[length(updates) + 1L]] <- .zotero_update_object(new, old, blank, tags, coll)
+      updates[[length(updates) + 1L]] <- .zotero_update_object(
+        new,
+        old,
+        blank,
+        tags,
+        coll
+      )
     }
   }
   out <- .zotero_post_items(api, updates)
@@ -580,10 +692,16 @@ csljson_to_zotero <- function(
       httr2::req_error(is_error = function(resp) FALSE) |>
       httr2::req_perform()
     if (httr2::resp_status(resp) != 204L) {
-      out$message <- paste(c(
-        if (nzchar(out$message)) out$message,
-        paste("Could not delete temporary copies:", paste(batch, collapse = ","))
-      ), collapse = "; ")
+      out$message <- paste(
+        c(
+          if (nzchar(out$message)) out$message,
+          paste(
+            "Could not delete temporary copies:",
+            paste(batch, collapse = ",")
+          )
+        ),
+        collapse = "; "
+      )
     }
   }
   out
@@ -597,14 +715,27 @@ csljson_to_zotero <- function(
 #'
 #' @noRd
 .tag_index <- function(tags) {
-  if (is.character(tags)) tags <- as.data.frame(arrow::read_parquet(tags))
+  if (is.character(tags)) {
+    tags <- as.data.frame(arrow::read_parquet(tags))
+  }
   stopifnot(all(c("openalex_id", "tag") %in% names(tags)))
-  type <- as.integer(if (is.null(tags$type)) 0L else tags$type)
-  tags <- data.frame(id = toupper(tags$openalex_id), tag = tags$tag, type = type)
+  type <- as.integer(tags$type %||% 0L)
+  tags <- data.frame(
+    id = toupper(tags$openalex_id),
+    tag = tags$tag,
+    type = type
+  )
   tags <- tags[order(tags$type), ]
   tags <- tags[!duplicated(tags[c("id", "tag")]) & nzchar(tags$tag), ]
   lapply(split(tags, tags$id), function(d) {
-    Map(function(tag, type) if (type == 0L) list(tag = tag) else list(tag = tag, type = type), d$tag, d$type, USE.NAMES = FALSE)
+    Map(
+      function(tag, type) {
+        if (type == 0L) list(tag = tag) else list(tag = tag, type = type)
+      },
+      d$tag,
+      d$type,
+      USE.NAMES = FALSE
+    )
   })
 }
 
@@ -617,7 +748,11 @@ csljson_to_zotero <- function(
 #' @noRd
 .zotero_finish_new <- function(api, imported, tag_index, coll = NULL) {
   tags_of <- function(it) tag_index[[.extra_openalex_id(it$extra)]]
-  todo <- if (is.null(coll)) Filter(function(it) length(tags_of(it)), imported) else imported
+  todo <- if (is.null(coll)) {
+    Filter(function(it) length(tags_of(it)), imported)
+  } else {
+    imported
+  }
   if (!length(todo)) {
     return(list(n = 0L, n_tagged = 0L, message = ""))
   }
@@ -626,17 +761,28 @@ csljson_to_zotero <- function(
   keys <- vapply(todo, function(it) it$key, "")
   for (batch in split(keys, ceiling(seq_along(keys) / 50L))) {
     items <- .zotero_local_req(api, "/items") |>
-      httr2::req_url_query(itemKey = paste(batch, collapse = ","), format = "json", limit = 50L) |>
+      httr2::req_url_query(
+        itemKey = paste(batch, collapse = ","),
+        format = "json",
+        limit = 50L
+      ) |>
       httr2::req_perform() |>
       httr2::resp_body_string() |>
       jsonlite::fromJSON(simplifyVector = FALSE)
-    for (it in items) current[[it$data$key]] <- it$data
+    for (it in items) {
+      current[[it$data$key]] <- it$data
+    }
   }
   objects <- lapply(todo, function(it) {
     obj <- list(key = it$key, version = current[[it$key]]$version)
-    if (length(tags_of(it))) obj$tags <- tags_of(it)
+    if (length(tags_of(it))) {
+      obj$tags <- tags_of(it)
+    }
     if (!is.null(coll)) {
-      obj$collections <- as.list(union(unlist(current[[it$key]]$collections), coll))
+      obj$collections <- as.list(union(
+        unlist(current[[it$key]]$collections),
+        coll
+      ))
     }
     obj
   })
@@ -653,11 +799,16 @@ csljson_to_zotero <- function(
 .zotero_add_to_collection <- function(api, items, coll) {
   items <- items[!duplicated(vapply(items, function(it) it$key, ""))]
   todo <- Filter(function(it) !coll %in% unlist(it$collections), items)
-  .zotero_post_items(api, lapply(todo, function(it) list(
-    key = it$key,
-    version = it$version,
-    collections = as.list(c(unlist(it$collections), coll))
-  )))
+  .zotero_post_items(
+    api,
+    lapply(todo, function(it) {
+      list(
+        key = it$key,
+        version = it$version,
+        collections = as.list(c(unlist(it$collections), coll))
+      )
+    })
+  )
 }
 
 #' Key of the collection `path` (e.g. c("project", "corpus")), nested from
@@ -679,24 +830,42 @@ csljson_to_zotero <- function(
   }
   parent <- FALSE
   for (name in path) {
-    hit <- Filter(function(d) {
-      identical(d$name, name) && identical(d$parentCollection, parent) && !isTRUE(d$deleted)
-    }, all)
+    hit <- Filter(
+      function(d) {
+        identical(d$name, name) &&
+          identical(d$parentCollection, parent) &&
+          !isTRUE(d$deleted)
+      },
+      all
+    )
     if (length(hit)) {
       parent <- hit[[1]]$key
       next
     }
     resp <- .zotero_local_req(api, "/collections") |>
       httr2::req_body_raw(
-        as.character(jsonlite::toJSON(list(list(name = name, parentCollection = parent)), auto_unbox = TRUE)),
+        as.character(jsonlite::toJSON(
+          list(list(name = name, parentCollection = parent)),
+          auto_unbox = TRUE
+        )),
         type = "application/json"
       ) |>
       httr2::req_error(is_error = function(resp) FALSE) |>
       httr2::req_perform()
     # status first: an error body may be plain text, not JSON
-    body <- if (httr2::resp_status(resp) == 200L) jsonlite::fromJSON(httr2::resp_body_string(resp), simplifyVector = FALSE) else list()
+    body <- if (httr2::resp_status(resp) == 200L) {
+      jsonlite::fromJSON(httr2::resp_body_string(resp), simplifyVector = FALSE)
+    } else {
+      list()
+    }
     if (!length(body$success)) {
-      stop("Could not create Zotero collection '", name, "': ", substr(httr2::resp_body_string(resp), 1L, 500L), call. = FALSE)
+      stop(
+        "Could not create Zotero collection '",
+        name,
+        "': ",
+        substr(httr2::resp_body_string(resp), 1L, 500L),
+        call. = FALSE
+      )
     }
     parent <- body$success[[1]]
   }
