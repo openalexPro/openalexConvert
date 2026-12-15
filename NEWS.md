@@ -1,3 +1,5 @@
+# openalexConvert (development version)
+
 # openalexConvert 0.2.0
 
 * Agent skill `openalex-convert` in `inst/skills` (STANDARD P11, openalexPro/openalexPro_Ecosystem#7); install it with `openalexEcosystemCore::skill_install(which = "packages")`.
