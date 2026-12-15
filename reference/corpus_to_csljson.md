@@ -9,9 +9,9 @@ creates the directory `output` (if not present) and writes files
 
 ``` r
 corpus_to_csljson(
-  project_dir,
-  corpus = file.path(project_dir, "parquet"),
-  output = file.path(project_dir, "csljson"),
+  project_folder,
+  corpus = file.path(project_folder, "parquet"),
+  output = file.path(project_folder, "csljson"),
   chunk_size = 10000,
   overwrite = FALSE,
   verbose = TRUE
@@ -20,7 +20,7 @@ corpus_to_csljson(
 
 ## Arguments
 
-- project_dir:
+- project_folder:
 
   Optional path to project directory. If provided, used to set default
   values for `corpus` and `output` parameters. Can be omitted if

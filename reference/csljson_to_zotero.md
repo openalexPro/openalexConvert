@@ -28,7 +28,7 @@ csljson_to_zotero(
   tags = NULL,
   collection = NULL,
   url = "http://127.0.0.1:23119",
-  api_key = Sys.getenv("ZOTERO_LOCAL_API_KEY"),
+  api_key = openalexEcosystemCore::eco_key("openalexConvert"),
   timeout = 3600
 )
 ```
@@ -73,9 +73,13 @@ csljson_to_zotero(
 - api_key:
 
   Key for Zotero's local API, only needed for `existing = "update"` or
-  `"overwrite"`, `tags` or `collection`. Defaults to
-  `Sys.getenv("ZOTERO_LOCAL_API_KEY")`; if empty, Zotero is asked for
-  one.
+  `"overwrite"`, `tags` or `collection`. Defaults to the key in the
+  keyring entry named by the `api_key` setting (default
+  `"API_zotero_local"`; change it with
+  `openalexEcosystemCore::eco_set("openalexConvert", api_key = "<entry>")`),
+  read with
+  [`openalexEcosystemCore::eco_key()`](https://rdrr.io/pkg/openalexEcosystemCore/man/eco_key.html);
+  if `NULL` or empty, Zotero is asked for one.
 
 - timeout:
 

@@ -13,7 +13,7 @@ re-exports (existing), tags, collections and the import speed."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">openalexConvert</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,7 +41,7 @@ re-exports (existing), tags, collections and the import speed."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>One-shot export of a corpus to Zotero</h1>
-      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexConvert/blob/v0.1.3/R/corpus_to_zotero.R" class="external-link"><code>R/corpus_to_zotero.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/openalexPro/openalexConvert/blob/main/R/corpus_to_zotero.R" class="external-link"><code>R/corpus_to_zotero.R</code></a></small>
       <div class="d-none name"><code>corpus_to_zotero.Rd</code></div>
     </div>
 
@@ -55,8 +55,8 @@ re-exports (<code>existing</code>), tags, collections and the import speed.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">corpus_to_zotero</span><span class="op">(</span></span>
-<span>  <span class="va">project_dir</span>,</span>
-<span>  corpus <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">project_dir</span>, <span class="st">"parquet"</span><span class="op">)</span>,</span>
+<span>  <span class="va">project_folder</span>,</span>
+<span>  corpus <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">project_folder</span>, <span class="st">"parquet"</span><span class="op">)</span>,</span>
 <span>  existing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"skip"</span>, <span class="st">"update"</span>, <span class="st">"overwrite"</span><span class="op">)</span>,</span>
 <span>  <span class="va">tags</span>,</span>
 <span>  <span class="va">collection</span>,</span>
@@ -69,14 +69,14 @@ re-exports (<code>existing</code>), tags, collections and the import speed.</p>
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-project-dir">project_dir<a class="anchor" aria-label="anchor" href="#arg-project-dir"></a></dt>
+<dl><dt id="arg-project-folder">project_folder<a class="anchor" aria-label="anchor" href="#arg-project-folder"></a></dt>
 <dd><p>Optional path to the project directory, used for the
 default of <code>corpus</code>.</p></dd>
 
 
 <dt id="arg-corpus">corpus<a class="anchor" aria-label="anchor" href="#arg-corpus"></a></dt>
 <dd><p>Path to parquet dataset, Arrow Dataset/Table or
-data.frame/tibble of works. Default <code>file.path(project_dir, "parquet")</code>.</p></dd>
+data.frame/tibble of works. Default <code>file.path(project_folder, "parquet")</code>.</p></dd>
 
 
 <dt id="arg-existing">existing<a class="anchor" aria-label="anchor" href="#arg-existing"></a></dt>
@@ -87,13 +87,13 @@ with works already in the Zotero library. See <code><a href="csljson_to_zotero.h
 <dt id="arg-tags">tags<a class="anchor" aria-label="anchor" href="#arg-tags"></a></dt>
 <dd><p>Tags to write, by OpenAlex ID (see "Tags" in
 <code><a href="csljson_to_zotero.html">csljson_to_zotero()</a></code>): a data.frame, a parquet path, or <code>NULL</code> for none.
-Default: <code>&lt;project_dir&gt;/zotero_tags.parquet</code> (written by <code><a href="zotero_tags.html">zotero_tags()</a></code>)
+Default: <code>&lt;project_folder&gt;/zotero_tags.parquet</code> (written by <code><a href="zotero_tags.html">zotero_tags()</a></code>)
 if it exists, else <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-collection">collection<a class="anchor" aria-label="anchor" href="#arg-collection"></a></dt>
 <dd><p>Path of the Zotero collection to export into. Default:
-<code>c(&lt;name of project_dir&gt;, &lt;name of corpus&gt;)</code>, leaving out what has no
+<code>c(&lt;name of project_folder&gt;, &lt;name of corpus&gt;)</code>, leaving out what has no
 name (a corpus given as a data.frame); <code>.parquet</code> is dropped from the
 corpus name. <code>NULL</code> puts the works only into what is selected in Zotero.</p></dd>
 

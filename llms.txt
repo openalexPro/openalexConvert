@@ -31,11 +31,11 @@ corpus_to_csljson(
   output = "path/to/csljson"
 )
 
-# 2. Convert CSL JSON directory to BibTeX
+# 2. Convert the CSL JSON directory to BibTeX (one .bib per chunk in `output`)
 csljson_convert_pandoc(
-  input  = "path/to/csljson",
-  output = "path/to/bibliography.bib",
-  to     = "bibtex"
+  csljson = "path/to/csljson",
+  output  = "path/to/bibtex",
+  to      = "bibtex"
 )
 ```
 

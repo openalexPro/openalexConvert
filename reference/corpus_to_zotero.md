@@ -12,8 +12,8 @@ speed.
 
 ``` r
 corpus_to_zotero(
-  project_dir,
-  corpus = file.path(project_dir, "parquet"),
+  project_folder,
+  corpus = file.path(project_folder, "parquet"),
   existing = c("skip", "update", "overwrite"),
   tags,
   collection,
@@ -24,7 +24,7 @@ corpus_to_zotero(
 
 ## Arguments
 
-- project_dir:
+- project_folder:
 
   Optional path to the project directory, used for the default of
   `corpus`.
@@ -32,7 +32,7 @@ corpus_to_zotero(
 - corpus:
 
   Path to parquet dataset, Arrow Dataset/Table or data.frame/tibble of
-  works. Default `file.path(project_dir, "parquet")`.
+  works. Default `file.path(project_folder, "parquet")`.
 
 - existing:
 
@@ -45,16 +45,16 @@ corpus_to_zotero(
   Tags to write, by OpenAlex ID (see "Tags" in
   [`csljson_to_zotero()`](https://openalexpro.github.io/openalexConvert/reference/csljson_to_zotero.md)):
   a data.frame, a parquet path, or `NULL` for none. Default:
-  `<project_dir>/zotero_tags.parquet` (written by
+  `<project_folder>/zotero_tags.parquet` (written by
   [`zotero_tags()`](https://openalexpro.github.io/openalexConvert/reference/zotero_tags.md))
   if it exists, else `NULL`.
 
 - collection:
 
   Path of the Zotero collection to export into. Default:
-  `c(<name of project_dir>, <name of corpus>)`, leaving out what has no
-  name (a corpus given as a data.frame); `.parquet` is dropped from the
-  corpus name. `NULL` puts the works only into what is selected in
+  `c(<name of project_folder>, <name of corpus>)`, leaving out what has
+  no name (a corpus given as a data.frame); `.parquet` is dropped from
+  the corpus name. `NULL` puts the works only into what is selected in
   Zotero.
 
 - chunk_size:

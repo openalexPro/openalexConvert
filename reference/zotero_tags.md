@@ -20,22 +20,22 @@ API); reading needs no API key. It runs the same search as
 
 ``` r
 zotero_tags(
-  project_dir,
-  output = file.path(project_dir, "zotero_tags.parquet"),
+  project_folder,
+  output = file.path(project_folder, "zotero_tags.parquet"),
   url = "http://127.0.0.1:23119"
 )
 ```
 
 ## Arguments
 
-- project_dir:
+- project_folder:
 
   Path to the project directory. Used for the default of `output`.
 
 - output:
 
   Path of the parquet file. Default
-  `file.path(project_dir, "zotero_tags.parquet")`.
+  `file.path(project_folder, "zotero_tags.parquet")`.
 
 - url:
 
